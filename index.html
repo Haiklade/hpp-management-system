@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="HPP Management System — kalkulator Harga Pokok Produksi, simulasi harga jual, analisis keuntungan, dan laporan biaya usaha." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>HPP Management System</title>
+    <script>
+      // Terapkan tema sebelum render agar tidak terjadi kedipan (flash) light/dark.
+      (function () {
+        try {
+          var raw = localStorage.getItem('hpp:settings');
+          var theme = raw ? JSON.parse(raw).theme || 'system' : 'system';
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (theme === 'dark' || (theme === 'system' && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (error) {
+          /* abaikan: tema default akan dipakai */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>Aplikasi ini membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
