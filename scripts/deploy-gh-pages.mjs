@@ -17,6 +17,15 @@ const dist = join(root, 'dist');
 const git = (args, cwd = root, inherit = true) =>
   execFileSync('git', args, { cwd, stdio: inherit ? 'inherit' : 'pipe', encoding: 'utf8' });
 
+/** Baca nilai git config dari repo utama; kosong bila belum diatur. */
+function readGitConfig(key) {
+  try {
+    return git(['config', '--get', key], root, false).trim();
+  } catch {
+    return '';
+  }
+}
+
 function main() {
   let remote;
   try {
@@ -41,6 +50,9 @@ function main() {
   try {
     git(['init', '-q'], dist);
     git(['checkout', '-q', '-b', 'gh-pages'], dist);
+    // Repo sementara di dist/ tidak mewarisi config lokal repo utama → salin identitasnya.
+    git(['config', 'user.name', readGitConfig('user.name') || 'HPP Deploy'], dist);
+    git(['config', 'user.email', readGitConfig('user.email') || 'deploy@localhost'], dist);
     git(['add', '-A'], dist);
     git(['commit', '-q', '-m', `Deploy ${new Date().toISOString()}`], dist);
     git(['push', '-f', remote, 'gh-pages'], dist);
