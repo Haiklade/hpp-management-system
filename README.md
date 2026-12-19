@@ -129,7 +129,8 @@ Per unit  : tarif per unit × hasil per batch
 Jam kerja : jam × tarif per jam × jumlah pekerja
 ```
 
-### 3. Overhead
+### 3. Overhead (opsional, **nonaktif secara bawaan**)
+Aktifkan di *Pengaturan → Perhitungan HPP & harga jual → Hitung biaya overhead di HPP*. Saat nonaktif, bagian overhead disembunyikan di kalkulator dan dianggap 0; data overhead yang sudah tersimpan tidak dihapus. Biaya tetap (gaji, listrik, sewa, wifi) cukup dicatat di **Biaya Operasional** dan masuk ke BEP.
 ```
 Per batch : nominal
 Per unit  : nominal × hasil per batch
@@ -138,7 +139,7 @@ Persentase: % × biaya langsung   (biaya langsung = bahan + kemasan + tenaga ker
 
 ### 4. HPP
 ```
-Total biaya per batch = Bahan + Kemasan + Tenaga kerja + Overhead
+Total biaya per batch = Bahan + Kemasan + Tenaga kerja (+ Overhead bila diaktifkan)
 HPP per unit          = Total biaya per batch ÷ Hasil per batch
 ```
 
@@ -191,9 +192,9 @@ HPP **tidak** dikurangkan lagi pada arus kas karena pembelian bahan sudah dicata
 | Air | 17 L × (Rp 7.000 ÷ 19 L) | Rp 6.263 |
 | Botol HDPE + stiker | 20 × (Rp 3.500 + Rp 250) | Rp 75.000 |
 | Tenaga kerja | per batch | Rp 30.000 |
-| Overhead | listrik + penyusutan | Rp 5.000 |
-| **Total** | | **Rp 215.863** |
-| **HPP / botol** | Rp 215.863 ÷ 20 | **Rp 10.793** |
+| **Total** | | **Rp 210.863** |
+| **HPP / botol** | Rp 210.863 ÷ 20 | **Rp 10.543** |
+| Overhead (bila diaktifkan) | listrik + penyusutan Rp 5.000 / batch | HPP jadi **Rp 10.793** |
 
 ### Template: Cuci Steam Motor
 Dipasang dari *Dashboard* atau *Backup & Restore → Pasang template cuci steam* (11 paket, 6 chemical, 2 kategori). Hitungan per 1 motor:
@@ -203,10 +204,11 @@ Dipasang dari *Dashboard* atau *Backup & Restore → Pasang template cuci steam*
 | Sabun (touchless + pre wash + semir ban) | Rp 1.475 | Rp 1.475 | Rp 1.475 |
 | Coating (Instan + Glass + Back To Black, 1 set Rp 401.000 ÷ 100 motor × lapis) | – | Rp 4.010 | Rp 8.020 |
 | Komisi premium | – | Rp 5.000 | Rp 5.000 |
-| Biaya tetap per motor | Rp 13.058 | Rp 13.058 | Rp 13.058 |
-| **HPP all-in** | **Rp 14.533** | **Rp 23.543** | **Rp 27.553** |
+| **HPP (bawaan, tanpa overhead)** | **Rp 1.475** | **Rp 10.485** | **Rp 14.495** |
+| Biaya tetap per motor (overhead) | Rp 13.058 | Rp 13.058 | Rp 13.058 |
+| HPP all-in (bila overhead diaktifkan) | Rp 14.533 | Rp 23.543 | Rp 27.553 |
 
-Angka sabun Rp 1.475, biaya tetap Rp 13.058, dan asumsi 1 set coating = 100 motor berasal dari catatan pemilik; ubah di kalkulator bila pemakaian nyata berbeda.
+Angka sabun Rp 1.475, biaya tetap Rp 13.058, dan asumsi 1 set coating = 100 motor berasal dari catatan pemilik; ubah di kalkulator bila pemakaian nyata berbeda. Biaya tetap disimpan sebagai overhead dan hanya ikut HPP bila overhead diaktifkan.
 
 ## Asumsi penting
 
@@ -216,7 +218,7 @@ Angka sabun Rp 1.475, biaya tetap Rp 13.058, dan asumsi 1 set coating = 100 moto
 - **Penyusutan** termasuk biaya tetap untuk BEP, tetapi **tidak** dicentang otomatis saat “Catat biaya rutin” karena bukan uang yang benar-benar keluar.
 - Mata uang Rupiah, format `Rp 1.250.000` (`Intl.NumberFormat('id-ID')`). Minggu dimulai hari Senin.
 - Produk contoh yang diedit dianggap milik pengguna dan tidak ikut terhapus oleh “Hapus Semua Data Contoh”.
-- **Template cuci steam** sudah memasukkan *biaya tetap per motor* ke HPP. Jangan masukkan biaya tetap yang sama lagi di *Biaya Operasional* untuk BEP, supaya tidak dihitung dua kali. Memasang ulang template hanya menambah paket yang belum ada (ID tetap `tpl-steam-*`).
+- **Overhead nonaktif (bawaan)**: HPP hanya biaya variabel (bahan, kemasan, tenaga kerja). Biaya tetap dicatat di *Biaya Operasional* dan ditutup lewat BEP. Bila overhead diaktifkan, jangan masukkan biaya tetap yang sama di kedua tempat, supaya tidak dihitung dua kali. Memasang ulang template hanya menambah paket yang belum ada (ID tetap `tpl-steam-*`).
 
 ## Penyimpanan data
 
@@ -252,7 +254,7 @@ Hasil terakhir (19 Des 2026):
 
 ```
 Test Files  3 passed (3)
-     Tests  99 passed (99)
+     Tests  105 passed (105)
 ```
 
 Cakupan: konversi satuan, format Rupiah & parsing angka Indonesia, validasi, semua rumus HPP/harga/marketplace/BEP/skenario, contoh perhitungan manual (termasuk sabun cuci mobil), template cuci steam motor (HPP & laba tiap paket sesuai catatan), data contoh, bootstrap tanpa seed ulang, JSON rusak, migrasi skema, backup/restore/merge, duplikasi produk & SKU, laporan, CSV (titik koma, koma desimal, anti CSV-injection), estimasi vs aktual, dan ringkasan arus kas.

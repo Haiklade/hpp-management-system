@@ -337,7 +337,7 @@ export function buildReport(typeId, state, filters = {}) {
           { key: 'materials', label: 'Bahan Baku', type: 'currency' },
           { key: 'packaging', label: 'Kemasan', type: 'currency' },
           { key: 'labor', label: 'Tenaga Kerja', type: 'currency' },
-          { key: 'overhead', label: 'Overhead', type: 'currency' },
+          ...(state.settings?.includeOverhead ? [{ key: 'overhead', label: 'Overhead', type: 'currency' }] : []),
           { key: 'totalBatch', label: 'Total Biaya / Batch', type: 'currency' },
           { key: 'hppPerUnit', label: 'HPP / Unit', type: 'currencyPrecise' },
           { key: 'updatedAt', label: 'Diperbarui', type: 'datetime' },

@@ -37,6 +37,8 @@ import { formatCompactRupiah, formatNumber, formatPercent, formatRupiah } from '
 import { formatDate, formatRelativeTime, getPeriodRange } from '../utils/date.js';
 
 const COMPOSITION_LABELS = { materials: 'Bahan baku', packaging: 'Kemasan', labor: 'Tenaga kerja', overhead: 'Overhead' };
+/** Urutan tetap → warna mengikuti jenis biaya, bukan posisinya (tetap sama saat overhead disembunyikan). */
+const COMPOSITION_KEYS = Object.keys(COMPOSITION_LABELS);
 
 function WelcomeState() {
   const { actions } = useAppData();
@@ -81,7 +83,10 @@ export default function Dashboard() {
   const trend = useMemo(() => buildProfitTrend(enrichedProducts.map(({ product }) => product), transactions, { months: 6 }), [enrichedProducts, transactions]);
   // Semua bulan nol → grafik hanya berisi garis datar dengan sumbu Rp 1–4 yang menyesatkan.
   const hasTrendData = trend.some((month) => Boolean(month.estimated) || Boolean(month.actual));
-  const composition = useMemo(() => buildCostComposition(enrichedProducts), [enrichedProducts]);
+  const composition = useMemo(
+    () => buildCostComposition(enrichedProducts).filter((item) => settings.includeOverhead || item.key !== 'overhead'),
+    [enrichedProducts, settings.includeOverhead],
+  );
   const cash = useMemo(() => summarizeCashflow(cashEntries, transactions, getPeriodRange('month')), [cashEntries, transactions]);
 
   const priced = enrichedProducts.filter(({ metrics }) => metrics.sellingPrice > 0);
@@ -282,14 +287,14 @@ export default function Dashboard() {
                   {composition
                     .filter((item) => item.value > 0)
                     .map((item) => (
-                      <div key={item.key} style={{ width: `${item.sharePct}%`, background: theme.series[['materials', 'packaging', 'labor', 'overhead'].indexOf(item.key)] }} />
+                      <div key={item.key} style={{ width: `${item.sharePct}%`, background: theme.series[COMPOSITION_KEYS.indexOf(item.key)] }} />
                     ))}
                 </div>
                 <ul className="grid gap-2 sm:grid-cols-2">
-                  {composition.map((item, index) => (
+                  {composition.map((item) => (
                     <li key={item.key} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-sm dark:bg-slate-800/60">
                       <span className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
-                        <span className="size-2.5 rounded-sm" style={{ background: theme.series[index] }} aria-hidden="true" />
+                        <span className="size-2.5 rounded-sm" style={{ background: theme.series[COMPOSITION_KEYS.indexOf(item.key)] }} aria-hidden="true" />
                         {COMPOSITION_LABELS[item.key]}
                       </span>
                       <span className="num text-right">

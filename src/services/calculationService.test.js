@@ -146,6 +146,23 @@ describe('calculateProductionCost — total biaya & HPP per unit', () => {
     expect(result.isValid).toBe(true);
   });
 
+  it('includeOverhead: false → overhead diabaikan (data overhead tetap ada di produk)', () => {
+    const result = calculateProductionCost(brownies, { includeOverhead: false });
+    expect(result.includeOverhead).toBe(false);
+    expect(result.overhead).toEqual({ items: [], total: 0 });
+    expect(result.composition.overhead).toBe(0);
+    expect(result.totalBatchCost).toBeCloseTo(77508.3333 - 8500, 3);
+    expect(result.hppPerUnit).toBeCloseTo((77508.3333 - 8500) / 20, 3);
+    expect(brownies.overhead).toHaveLength(3);
+    expect(calculateProductionCost(brownies).includeOverhead).toBe(true);
+  });
+
+  it('computeProductMetrics meneruskan includeOverhead dari pengaturan', () => {
+    const withOverhead = computeProductMetrics(brownies, { includeOverhead: true });
+    const withoutOverhead = computeProductMetrics(brownies, { includeOverhead: false });
+    expect(withOverhead.hppPerUnit - withoutOverhead.hppPerUnit).toBeCloseTo(8500 / 20, 6);
+  });
+
   it('tidak membagi dengan nol saat jumlah hasil produksi = 0', () => {
     const result = calculateProductionCost({ ...brownies, batchYield: 0 });
     expect(result.hppPerUnit).toBe(0);

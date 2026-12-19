@@ -71,9 +71,11 @@ export function validateLineItem(line) {
 
 /**
  * Validasi produk sebelum disimpan.
+ * includeOverhead = false → baris overhead tidak divalidasi (bagiannya disembunyikan dan tidak dihitung),
+ * agar kesalahan di kolom yang tidak terlihat tidak menghalangi penyimpanan.
  * @returns {{isValid: boolean, errors: Record<string, string>}}
  */
-export function validateProduct(product, { existingProducts = [] } = {}) {
+export function validateProduct(product, { existingProducts = [], includeOverhead = true } = {}) {
   const errors = {};
   const add = (key, message) => {
     if (message) errors[key] = message;
@@ -105,7 +107,7 @@ export function validateProduct(product, { existingProducts = [] } = {}) {
     add('labor', validateNonNegative(labor.hours, 'Jam kerja') || validateNonNegative(labor.hourlyRate, 'Upah per jam') || validateNonNegative(labor.workers, 'Jumlah pekerja'));
   } else add('labor', validateNonNegative(labor.amountPerBatch, 'Biaya tenaga kerja per batch'));
 
-  (product.overhead || []).forEach((item) => {
+  (includeOverhead ? product.overhead || [] : []).forEach((item) => {
     const message =
       item.method === 'percent'
         ? validatePercent(item.value, `Overhead "${item.name || 'tanpa nama'}"`, { max: 1000 })

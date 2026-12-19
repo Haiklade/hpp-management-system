@@ -100,7 +100,7 @@ export function ProductDetailModal({ item, categoryName, threshold, onClose }) {
               <SummaryRow label="Bahan baku / batch" value={formatRupiah(metrics.production.composition.materials, { precise: true })} />
               <SummaryRow label="Kemasan / batch" value={formatRupiah(metrics.production.composition.packaging, { precise: true })} />
               <SummaryRow label="Tenaga kerja / batch" value={formatRupiah(metrics.production.composition.labor, { precise: true })} />
-              <SummaryRow label="Overhead / batch" value={formatRupiah(metrics.production.composition.overhead, { precise: true })} />
+              {metrics.production.includeOverhead && <SummaryRow label="Overhead / batch" value={formatRupiah(metrics.production.composition.overhead, { precise: true })} />}
               <SummaryRow label="Total biaya / batch" value={formatRupiah(metrics.production.totalBatchCost, { precise: true })} strong />
               <SummaryRow label="Markup" value={formatPercent(metrics.pricing.grossMarkupPct)} />
               <SummaryRow label="Potongan platform / unit" value={formatRupiah(metrics.marketplace.platformFees, { precise: true })} />

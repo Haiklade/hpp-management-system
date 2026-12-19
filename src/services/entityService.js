@@ -184,6 +184,7 @@ export function normalizeSettings(raw = {}) {
     defaultPurchaseUnit: normalizeUnitKey(source.defaultPurchaseUnit) || DEFAULT_SETTINGS.defaultPurchaseUnit,
     defaultUsageUnit: normalizeUnitKey(source.defaultUsageUnit) || DEFAULT_SETTINGS.defaultUsageUnit,
     lowMarginThreshold: toNumber(source.lowMarginThreshold, DEFAULT_SETTINGS.lowMarginThreshold),
+    includeOverhead: typeof source.includeOverhead === 'boolean' ? source.includeOverhead : DEFAULT_SETTINGS.includeOverhead,
   };
 }
 

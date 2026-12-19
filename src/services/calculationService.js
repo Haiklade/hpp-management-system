@@ -146,14 +146,16 @@ export function calculateOverheadCost(items = [], batchYield = 1, directCost = 0
 /**
  * Total Biaya Produksi = Bahan + Kemasan + Tenaga Kerja + Overhead.
  * HPP per Unit = Total Biaya Produksi / Jumlah Hasil Produksi (0 bila hasil ≤ 0).
+ * includeOverhead = false → overhead dianggap 0. Data overhead di produk tidak diubah,
+ * sehingga bisa dipakai lagi bila pengaturan diaktifkan kembali.
  */
-export function calculateProductionCost(product = {}) {
+export function calculateProductionCost(product = {}, { includeOverhead = true } = {}) {
   const batchYield = toNumber(product.batchYield);
   const materials = sumLineCosts(product.materials, batchYield);
   const packaging = sumLineCosts(product.packaging, batchYield);
   const laborCost = calculateLaborCost(product.labor, batchYield);
   const directCost = materials.total + packaging.total + laborCost;
-  const overhead = calculateOverheadCost(product.overhead, batchYield, directCost);
+  const overhead = includeOverhead ? calculateOverheadCost(product.overhead, batchYield, directCost) : { items: [], total: 0 };
   const totalBatchCost = directCost + overhead.total;
   const hasYield = batchYield > 0;
 
@@ -177,6 +179,7 @@ export function calculateProductionCost(product = {}) {
     packaging,
     laborCost,
     directCost,
+    includeOverhead,
     overhead,
     totalBatchCost,
     hppPerUnit: hasYield ? totalBatchCost / batchYield : 0,
@@ -518,10 +521,10 @@ export function getProfitabilityStatus({ sellingPrice, netProfit, netMarginPct }
 /**
  * Seluruh metrik produk dari data inputnya — dipakai oleh SEMUA halaman.
  * @param {object} product
- * @param {{lowMarginThreshold?: number}} options
+ * @param {{lowMarginThreshold?: number, includeOverhead?: boolean}} options biasanya objek pengaturan aplikasi
  */
-export function computeProductMetrics(product = {}, { lowMarginThreshold = 15 } = {}) {
-  const production = calculateProductionCost(product);
+export function computeProductMetrics(product = {}, { lowMarginThreshold = 15, includeOverhead = true } = {}) {
+  const production = calculateProductionCost(product, { includeOverhead });
   const pricing = calculatePricing({
     ...(product.pricing || {}),
     hppPerUnit: production.hppPerUnit,

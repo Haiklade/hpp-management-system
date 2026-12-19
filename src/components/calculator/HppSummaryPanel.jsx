@@ -15,6 +15,7 @@ const COMPOSITION = [
 /** F. Ringkasan HPP & harga real-time (panel kanan kalkulator). */
 export function HppSummaryPanel({ metrics, product, threshold, children }) {
   const { production, pricing, marketplace, estimates } = metrics;
+  const composition = production.includeOverhead === false ? COMPOSITION.filter((item) => item.key !== 'overhead') : COMPOSITION;
   const total = production.totalBatchCost;
   const unit = product.yieldUnit || 'unit';
   const showMarketplace = marketplace.enabled || marketplace.discountPct > 0;
@@ -62,14 +63,14 @@ export function HppSummaryPanel({ metrics, product, threshold, children }) {
           <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">Biaya produksi per batch</h3>
           {total > 0 && (
             <div className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-              {COMPOSITION.map((item) => {
+              {composition.map((item) => {
                 const share = (production.composition[item.key] / total) * 100;
                 return share > 0 ? <div key={item.key} className={item.className} style={{ width: `${share}%` }} title={`${item.label} ${formatPercent(share)}`} /> : null;
               })}
             </div>
           )}
           <div className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
-            {COMPOSITION.map((item) => (
+            {composition.map((item) => (
               <div key={item.key} className="flex items-center justify-between gap-2 py-1.5 text-sm">
                 <span className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
                   <span className={`size-2.5 rounded-sm ${item.className}`} aria-hidden="true" />

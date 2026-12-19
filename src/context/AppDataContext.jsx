@@ -183,7 +183,7 @@ export function AppDataProvider({ children }) {
     const api = {
       /** Simpan produk baru / perubahan. @returns {{ok, product?, errors?}} */
       saveProduct(draft, { note } = {}) {
-        const validation = validateProduct(draft, { existingProducts: state.products });
+        const validation = validateProduct(draft, { existingProducts: state.products, includeOverhead: state.settings.includeOverhead });
         if (!validation.isValid) return { ok: false, errors: validation.errors };
         const existing = draft.id ? findProduct(draft.id) : null;
         const { product } = prepareProductForSave(draft, { existing, settings: state.settings, note });

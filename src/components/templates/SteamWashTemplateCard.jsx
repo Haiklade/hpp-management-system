@@ -16,7 +16,7 @@ import { formatRupiah } from '../../utils/currency.js';
  */
 export function SteamWashTemplateCard({ hideWhenInstalled = false }) {
   const appData = useAppData();
-  const { products, actions } = appData;
+  const { products, settings, actions } = appData;
   const toast = useToast();
   const confirm = useConfirm();
   const navigate = useNavigate();
@@ -44,7 +44,7 @@ export function SteamWashTemplateCard({ hideWhenInstalled = false }) {
       });
       if (!ok) return;
     }
-    const result = actions.applyTemplate(createSteamWashTemplate(new Date()), { removeSamples: willRemoveSamples, name: 'Cuci Steam Motor' });
+    const result = actions.applyTemplate(createSteamWashTemplate(new Date(), settings), { removeSamples: willRemoveSamples, name: 'Cuci Steam Motor' });
     toast.success(`Template Cuci Steam Motor terpasang: ${result.added.products} paket & ${result.added.ingredients} chemical ditambahkan.`);
     navigate('/produk');
   };
@@ -62,8 +62,11 @@ export function SteamWashTemplateCard({ hideWhenInstalled = false }) {
           <li>11 paket: Reguler S/M/L, Premium coating 1× dan 2× (Small, Medium, Large 45rb & 50rb).</li>
           <li>6 chemical Automova & Zerone dengan harga beli dari catatan.</li>
           <li>
-            HPP per motor: biaya tetap {formatRupiah(STEAM_WASH_FIGURES.fixedCostPerMotor)}, sabun reguler {formatRupiah(STEAM_WASH_FIGURES.regularSoapPerMotor)}, coating 1 set ÷{' '}
-            {STEAM_WASH_FIGURES.motorsPerCoatingSet} motor, komisi premium {formatRupiah(STEAM_WASH_FIGURES.premiumCommission)}.
+            HPP per motor: sabun reguler {formatRupiah(STEAM_WASH_FIGURES.regularSoapPerMotor)}, coating 1 set ÷ {STEAM_WASH_FIGURES.motorsPerCoatingSet} motor, komisi premium{' '}
+            {formatRupiah(STEAM_WASH_FIGURES.premiumCommission)}
+            {settings.includeOverhead
+              ? `, biaya tetap ${formatRupiah(STEAM_WASH_FIGURES.fixedCostPerMotor)}.`
+              : '. Biaya tetap tidak ikut HPP (overhead nonaktif di Pengaturan).'}
           </li>
         </ul>
         {!installed && sampleTotal > 0 && (

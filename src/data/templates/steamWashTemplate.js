@@ -3,14 +3,14 @@
  * Bukan data contoh (isSample = false): harga & biaya adalah angka asli dari catatan.
  *
  * Komponen HPP per motor (sesuai catatan):
- *   - Biaya tetap            : Rp 13.058 / motor  → overhead "per unit"
+ *   - Biaya tetap            : Rp 13.058 / motor  → overhead "per unit" (dihitung hanya bila overhead diaktifkan)
  *   - Sabun reguler          : Rp 1.475 / motor   → baris bahan (angka langsung dari catatan)
  *   - Coating premium        : Rp 4.010 (1×) / Rp 8.020 (2×)
  *       = 1 set Zerone Instan Coating + Zerone Glass Coating + Back To Black (Rp 401.000)
  *         dibagi 100 motor (401.000 ÷ 4.010 = 100) → pemakaian ml per motor dihitung dari situ.
  *   - Komisi premium         : Rp 5.000 / motor   → tenaga kerja "per unit"
  */
-import { CATEGORY_TYPES, DEFAULT_MARKETPLACE } from '../../config/constants.js';
+import { CATEGORY_TYPES, DEFAULT_MARKETPLACE, DEFAULT_SETTINGS } from '../../config/constants.js';
 import { computeProductMetrics } from '../../services/calculationService.js';
 import { buildHistoryEntry, createLineItem, lineItemFromIngredient, normalizeProduct } from '../../services/productService.js';
 import { normalizeIngredient } from '../../services/entityService.js';
@@ -66,9 +66,11 @@ const PACKAGE_ROWS = [
 /**
  * Bangun isi template (kategori, chemical, dan 11 paket cuci).
  * ID tetap (diawali "tpl-steam-") sehingga memasang ulang tidak membuat data ganda.
+ * Biaya tetap per motor disimpan sebagai overhead: hanya ikut HPP bila pengaturan overhead aktif.
  * @param {Date} now
+ * @param {object} settings pengaturan aplikasi (menentukan HPP di riwayat harga awal)
  */
-export function createSteamWashTemplate(now = new Date()) {
+export function createSteamWashTemplate(now = new Date(), settings = DEFAULT_SETTINGS) {
   const timestamp = now.toISOString();
   const figures = STEAM_WASH_FIGURES;
 
@@ -137,7 +139,7 @@ export function createSteamWashTemplate(now = new Date()) {
       createdAt: timestamp,
       updatedAt: timestamp,
     });
-    const metrics = computeProductMetrics(product);
+    const metrics = computeProductMetrics(product, settings);
     product.priceHistory = [{ ...buildHistoryEntry(product, metrics, 'Dibuat dari template Cuci Steam Motor', timestamp), id: `tpl-steam-hist-${key}` }];
     return product;
   });

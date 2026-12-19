@@ -19,6 +19,7 @@ import {
 import { getPeriodRange } from '../utils/date.js';
 import { validateProduct } from '../utils/validation.js';
 import { createSteamWashTemplate } from '../data/templates/steamWashTemplate.js';
+import { normalizeSettings } from './entityService.js';
 
 const NOW = new Date(2026, 11, 19, 10, 0, 0);
 const seed = () => normalizeAllData(createSeedData(NOW));
@@ -211,14 +212,17 @@ describe('produk chemical & arus kas', () => {
     });
   });
 
-  it('HPP sabun cuci mobil sesuai rumus manual (bahan/batch + kemasan + TK + overhead)', () => {
+  it('HPP sabun cuci mobil sesuai rumus manual (bahan/batch + kemasan + TK, overhead hanya bila diaktifkan)', () => {
     const data = seed();
     const product = data.products.find((item) => item.sku === 'CHE-001');
     // SLES 2,4 kg × 32.000 + garam 0,6 kg × 6.000 + pewangi 0,1 l × 180.000 + pewarna 0,01 kg × 120.000 + air 17 l × 7.000/19
     const materials = 2.4 * 32000 + 0.6 * 6000 + 0.1 * 180000 + 0.01 * 120000 + (17 * 7000) / 19;
     const packaging = 20 * (175000 / 50 + 25000 / 100);
-    const expected = (materials + packaging + 30000 + 3000 + 2000) / 20;
-    expect(computeProductMetrics(product, data.settings).hppPerUnit).toBeCloseTo(expected, 6);
+    const withoutOverhead = (materials + packaging + 30000) / 20;
+    expect(data.settings.includeOverhead).toBe(false);
+    expect(computeProductMetrics(product, data.settings).hppPerUnit).toBeCloseTo(withoutOverhead, 6);
+    // Overhead contoh: listrik Rp 3.000 + penyusutan Rp 2.000 per batch.
+    expect(computeProductMetrics(product, { ...data.settings, includeOverhead: true }).hppPerUnit).toBeCloseTo(withoutOverhead + 5000 / 20, 6);
   });
 
   it('contoh arus kas berisi gaji, listrik, wifi & pemasukan, tidak ada tanggal di masa depan', () => {
@@ -279,7 +283,7 @@ describe('template cuci steam motor (sesuai catatan pemilik)', () => {
     expect(coatingCost('PR2-S')).toBeCloseTo(8020, 6);
   });
 
-  it('HPP all-in: reguler 14.533, premium 1× 23.543, premium 2× 27.553', () => {
+  it('dengan overhead (biaya tetap 13.058/motor): reguler 14.533, premium 1× 23.543, premium 2× 27.553', () => {
     ['REG-S', 'REG-M', 'REG-L'].forEach((sku) => expect(metricsOf(sku).hppPerUnit).toBeCloseTo(14533, 6));
     ['PR1-S', 'PR1-M', 'PR1-L45', 'PR1-L50'].forEach((sku) => expect(metricsOf(sku).hppPerUnit).toBeCloseTo(23543, 6));
     ['PR2-S', 'PR2-M', 'PR2-L45', 'PR2-L50'].forEach((sku) => expect(metricsOf(sku).hppPerUnit).toBeCloseTo(27553, 6));
@@ -292,5 +296,33 @@ describe('template cuci steam motor (sesuai catatan pemilik)', () => {
       'PR2-S': 7447, 'PR2-M': 12447, 'PR2-L45': 17447, 'PR2-L50': 22447,
     };
     Object.entries(expected).forEach(([sku, profit]) => expect(metricsOf(sku).netProfitPerUnit).toBeCloseTo(profit, 6));
+  });
+
+  it('tanpa overhead (pengaturan bawaan): HPP = sabun + coating + komisi', () => {
+    const settings = normalizeSettings({});
+    const hppOf = (sku) => computeProductMetrics(bySku(sku), settings).hppPerUnit;
+    expect(hppOf('REG-M')).toBeCloseTo(1475, 6);
+    expect(hppOf('PR1-M')).toBeCloseTo(1475 + 4010 + 5000, 6);
+    expect(hppOf('PR2-M')).toBeCloseTo(1475 + 8020 + 5000, 6);
+  });
+
+  it('riwayat harga awal template mengikuti pengaturan overhead', () => {
+    const historyHpp = (settings) => createSteamWashTemplate(NOW, settings).products[0].priceHistory[0].hppPerUnit;
+    expect(historyHpp(normalizeSettings({}))).toBeCloseTo(1475, 6);
+    expect(historyHpp(normalizeSettings({ includeOverhead: true }))).toBeCloseTo(14533, 6);
+  });
+});
+
+describe('pengaturan overhead', () => {
+  it('bawaan nonaktif, nilai boolean tersimpan, nilai aneh kembali ke bawaan', () => {
+    expect(normalizeSettings({}).includeOverhead).toBe(false);
+    expect(normalizeSettings({ includeOverhead: true }).includeOverhead).toBe(true);
+    expect(normalizeSettings({ includeOverhead: 'ya' }).includeOverhead).toBe(false);
+  });
+
+  it('validasi produk mengabaikan overhead yang disembunyikan', () => {
+    const product = { ...createSteamWashTemplate(NOW).products[0], overhead: [{ id: 'x', name: 'Rusak', method: 'batch', value: -1 }] };
+    expect(validateProduct(product).errors['overhead.x']).toBeTruthy();
+    expect(validateProduct(product, { includeOverhead: false }).isValid).toBe(true);
   });
 });

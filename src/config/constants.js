@@ -205,6 +205,8 @@ export const DEFAULT_SETTINGS = {
   defaultPurchaseUnit: 'kg',
   defaultUsageUnit: 'g',
   lowMarginThreshold: 15,
+  /** Overhead (listrik, gas, penyusutan… per batch) ikut dihitung ke HPP. Nonaktif: biaya tetap dicatat di Biaya Operasional saja. */
+  includeOverhead: false,
 };
 
 export const DEFAULT_OVERHEAD_NAMES = [

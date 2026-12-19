@@ -6,7 +6,7 @@ import { useConfirm } from '../context/ConfirmContext.jsx';
 import { useDocumentTitle, useUnsavedChangesGuard } from '../hooks/usePageHelpers.js';
 import { Card, CardBody, CardHeader, PageHeader } from '../components/common/Card.jsx';
 import { Button } from '../components/common/Button.jsx';
-import { NumberInput, SegmentedControl, Select, TextInput } from '../components/common/FormControls.jsx';
+import { NumberInput, SegmentedControl, Select, TextInput, Toggle } from '../components/common/FormControls.jsx';
 import { Tabs } from '../components/common/Tabs.jsx';
 import { Badge } from '../components/common/Badge.jsx';
 import {
@@ -241,8 +241,19 @@ export default function Settings() {
         </Card>
 
         <Card>
-          <CardHeader title="Default harga jual" icon={SlidersHorizontal} />
+          <CardHeader title="Perhitungan HPP & harga jual" icon={SlidersHorizontal} />
           <CardBody className="grid gap-4 sm:grid-cols-2">
+            <Toggle
+              className="rounded-lg border border-slate-200 p-3 sm:col-span-2 dark:border-slate-700"
+              checked={draft.includeOverhead}
+              onChange={(includeOverhead) => update({ includeOverhead })}
+              label="Hitung biaya overhead di HPP"
+              description={
+                draft.includeOverhead
+                  ? 'Aktif: bagian “Biaya Overhead” tampil di kalkulator dan ikut menambah HPP.'
+                  : 'Nonaktif: bagian “Biaya Overhead” disembunyikan dan tidak dihitung. Catat gaji, listrik, sewa, dan wifi di Biaya Operasional (dipakai untuk BEP).'
+              }
+            />
             <div className="sm:col-span-2">
               <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Metode default</p>
               <SegmentedControl label="Metode harga default" value={draft.defaultPricingMethod} onChange={(defaultPricingMethod) => update({ defaultPricingMethod })} options={PRICING_METHODS} />

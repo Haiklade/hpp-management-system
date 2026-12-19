@@ -87,6 +87,8 @@ function CalculatorEditor({ productId }) {
   }, [draft, isDirty, isEditing]);
 
   const metrics = useMemo(() => (draft ? computeProductMetrics(draft, settings) : null), [draft, settings]);
+  // Huruf bagian tetap berurutan (A, B, C…) walau bagian E. Overhead disembunyikan.
+  const [pricingLetter, marketplaceLetter] = settings.includeOverhead ? ['F', 'G'] : ['E', 'F'];
 
   if (!draft) {
     return (
@@ -165,7 +167,7 @@ function CalculatorEditor({ productId }) {
         description={
           isEditing
             ? 'Data kalkulasi produk dimuat ulang. Perubahan HPP atau harga dicatat ke riwayat saat disimpan.'
-            : 'Hitung Harga Pokok Produksi secara real-time dari bahan, kemasan, tenaga kerja, dan overhead.'
+            : `Hitung Harga Pokok Produksi secara real-time dari ${settings.includeOverhead ? 'bahan, kemasan, tenaga kerja, dan overhead' : 'bahan, kemasan, dan tenaga kerja'}.`
         }
         badge={isEditing && isDirty ? <Badge tone="amber">Belum disimpan</Badge> : !isEditing && isDirty ? <Badge tone="blue">Draf tersimpan otomatis</Badge> : null}
         actions={
@@ -259,15 +261,17 @@ function CalculatorEditor({ productId }) {
             yieldUnit={draft.yieldUnit}
             error={errors.labor}
           />
-          <OverheadSection
-            items={draft.overhead}
-            onChange={(overhead) => update({ overhead })}
-            breakdown={metrics.production.overhead}
-            directCost={metrics.production.directCost}
-            errors={errors}
-          />
+          {settings.includeOverhead && (
+            <OverheadSection
+              items={draft.overhead}
+              onChange={(overhead) => update({ overhead })}
+              breakdown={metrics.production.overhead}
+              directCost={metrics.production.directCost}
+              errors={errors}
+            />
+          )}
           <Card>
-            <CardHeader icon={Tag} title="G. Harga Jual & Target Penjualan" description="Tentukan harga dari target margin atau markup, lalu bulatkan." />
+            <CardHeader icon={Tag} title={`${pricingLetter}. Harga Jual & Target Penjualan`} description="Tentukan harga dari target margin atau markup, lalu bulatkan." />
             <CardBody className="space-y-5">
               <PricingControls pricing={draft.pricing} onChange={updateNested('pricing')} errors={errors} />
               <NumberInput
@@ -283,7 +287,7 @@ function CalculatorEditor({ productId }) {
             </CardBody>
           </Card>
           <Card>
-            <CardHeader icon={ChartNoAxesColumn} title="H. Diskon & Biaya Marketplace" description="Potongan dihitung dari harga setelah diskon." term="platformFee" />
+            <CardHeader icon={ChartNoAxesColumn} title={`${marketplaceLetter}. Diskon & Biaya Marketplace`} description="Potongan dihitung dari harga setelah diskon." term="platformFee" />
             <CardBody>
               <MarketplaceControls
                 marketplace={draft.marketplace}
