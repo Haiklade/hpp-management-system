@@ -38,15 +38,16 @@ export function CardBody({ className = '', children }) {
 /** Judul halaman + deskripsi + tombol aksi utama. */
 export function PageHeader({ title, description, actions, badge }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">
+    <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+      <div className="min-w-0 md:flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-50">{title}</h1>
           {badge}
         </div>
         {description && <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {/* Mobile: tombol mengisi lebar baris secara merata. Desktop: satu baris di kanan, tidak terlipat. */}
+      {actions && <div className="flex flex-wrap items-center gap-2 max-sm:[&>*]:flex-1 md:shrink-0 md:justify-end">{actions}</div>}
     </div>
   );
 }

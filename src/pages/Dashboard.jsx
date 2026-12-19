@@ -28,7 +28,8 @@ import { Button, ButtonLink } from '../components/common/Button.jsx';
 import { Alert, EmptyState } from '../components/common/Feedback.jsx';
 import { StatusBadge } from '../components/common/Badge.jsx';
 import { MarginValue, ProductThumb, ProfitValue, StatCard } from '../components/common/DataDisplay.jsx';
-import { ChartCard, ChartLegend, ChartTooltip } from '../components/charts/ChartCard.jsx';
+import { CATEGORY_AXIS_WIDTH, CategoryTick, ChartCard, ChartLegend, ChartTooltip } from '../components/charts/ChartCard.jsx';
+import { SteamWashTemplateCard } from '../components/templates/SteamWashTemplateCard.jsx';
 import { STATUS_COLOR_KEY, useChartTheme } from '../components/charts/chartTheme.js';
 import { buildCostComposition, buildDashboardStats, buildProfitTrend, summarizeCashflow } from '../services/analyticsService.js';
 import { PROFIT_STATUS_LABELS } from '../config/constants.js';
@@ -36,7 +37,6 @@ import { formatCompactRupiah, formatNumber, formatPercent, formatRupiah } from '
 import { formatDate, formatRelativeTime, getPeriodRange } from '../utils/date.js';
 
 const COMPOSITION_LABELS = { materials: 'Bahan baku', packaging: 'Kemasan', labor: 'Tenaga kerja', overhead: 'Overhead' };
-const shortName = (name, max = 16) => (name.length > max ? `${name.slice(0, max - 1)}…` : name);
 
 function WelcomeState() {
   const { actions } = useAppData();
@@ -79,6 +79,8 @@ export default function Dashboard() {
 
   const stats = useMemo(() => buildDashboardStats(enrichedProducts, categories, transactions), [enrichedProducts, categories, transactions]);
   const trend = useMemo(() => buildProfitTrend(enrichedProducts.map(({ product }) => product), transactions, { months: 6 }), [enrichedProducts, transactions]);
+  // Semua bulan nol → grafik hanya berisi garis datar dengan sumbu Rp 1–4 yang menyesatkan.
+  const hasTrendData = trend.some((month) => Boolean(month.estimated) || Boolean(month.actual));
   const composition = useMemo(() => buildCostComposition(enrichedProducts), [enrichedProducts]);
   const cash = useMemo(() => summarizeCashflow(cashEntries, transactions, getPeriodRange('month')), [cashEntries, transactions]);
 
@@ -86,10 +88,10 @@ export default function Dashboard() {
   const hppVsPrice = [...enrichedProducts]
     .sort((a, b) => b.metrics.sellingPrice - a.metrics.sellingPrice)
     .slice(0, 10)
-    .map(({ product, metrics }) => ({ id: product.id, name: shortName(product.name), fullName: product.name, hpp: metrics.hppPerUnit, price: metrics.sellingPrice }));
+    .map(({ product, metrics }) => ({ id: product.id, name: product.name, fullName: product.name, hpp: metrics.hppPerUnit, price: metrics.sellingPrice }));
   const marginRows = [...priced]
     .sort((a, b) => (b.metrics.netMarginPct ?? -Infinity) - (a.metrics.netMarginPct ?? -Infinity))
-    .map(({ product, metrics }) => ({ id: product.id, name: shortName(product.name, 22), fullName: product.name, margin: metrics.netMarginPct ?? 0, status: metrics.status }));
+    .map(({ product, metrics }) => ({ id: product.id, name: product.name, fullName: product.name, margin: metrics.netMarginPct ?? 0, status: metrics.status }));
   const recentlyUpdated = [...enrichedProducts].sort((a, b) => new Date(b.product.updatedAt) - new Date(a.product.updatedAt)).slice(0, 5);
   const lowestMargin = [...priced].sort((a, b) => (a.metrics.netMarginPct ?? 0) - (b.metrics.netMarginPct ?? 0)).slice(0, 5);
   const lossProducts = enrichedProducts.filter(({ metrics }) => metrics.status === 'loss');
@@ -98,8 +100,9 @@ export default function Dashboard() {
 
   if (enrichedProducts.length === 0) {
     return (
-      <div>
+      <div className="space-y-6">
         <PageHeader title="Dashboard" description={`Ringkasan bisnis ${settings.businessName}.`} />
+        <SteamWashTemplateCard hideWhenInstalled />
         <WelcomeState />
       </div>
     );
@@ -121,6 +124,8 @@ export default function Dashboard() {
           </>
         }
       />
+
+      <SteamWashTemplateCard hideWhenInstalled />
 
       {lossProducts.length > 0 && (
         <Alert
@@ -199,6 +204,7 @@ export default function Dashboard() {
           title="HPP vs harga jual"
           description="Per unit, 10 produk dengan harga tertinggi"
           icon={ChartColumn}
+          height={Math.max(240, hppVsPrice.length * 40 + 32)}
           actions={
             <ChartLegend
               items={[
@@ -217,13 +223,14 @@ export default function Dashboard() {
           }}
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={hppVsPrice} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2}>
-              <CartesianGrid stroke={theme.grid} vertical={false} />
-              <XAxis dataKey="name" tick={{ fill: theme.text, fontSize: 10 }} stroke={theme.axis} tickLine={false} interval={0} angle={-20} textAnchor="end" height={56} />
-              <YAxis tickFormatter={formatCompactRupiah} tick={{ fill: theme.text, fontSize: 11 }} stroke={theme.axis} tickLine={false} axisLine={false} width={80} />
+            {/* Batang horizontal: nama produk terbaca utuh di sumbu kiri, termasuk di layar HP. */}
+            <BarChart data={hppVsPrice} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 0 }} barGap={2} barCategoryGap="22%">
+              <CartesianGrid stroke={theme.grid} horizontal={false} />
+              <XAxis type="number" tickFormatter={formatCompactRupiah} tick={{ fill: theme.text, fontSize: 11 }} stroke={theme.axis} tickLine={false} />
+              <YAxis type="category" dataKey="name" tick={<CategoryTick fill={theme.text} />} interval={0} stroke={theme.axis} tickLine={false} axisLine={false} width={CATEGORY_AXIS_WIDTH} />
               <Tooltip cursor={{ fill: theme.cursor }} content={<ChartTooltip formatter={(value) => formatRupiah(value, { precise: true })} labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label} />} />
-              <Bar dataKey="price" name="Harga jual" fill={theme.series[0]} radius={[4, 4, 0, 0]} maxBarSize={22} />
-              <Bar dataKey="hpp" name="HPP" fill={theme.series[1]} radius={[4, 4, 0, 0]} maxBarSize={22} />
+              <Bar dataKey="price" name="Harga jual" fill={theme.series[0]} radius={[0, 4, 4, 0]} maxBarSize={14} />
+              <Bar dataKey="hpp" name="HPP" fill={theme.series[1]} radius={[0, 4, 4, 0]} maxBarSize={14} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -233,12 +240,14 @@ export default function Dashboard() {
           description="6 bulan terakhir · estimasi vs aktual"
           icon={ChartLine}
           actions={
-            <ChartLegend
-              items={[
-                { label: 'Estimasi', color: theme.series[0], line: true },
-                { label: 'Aktual', color: theme.series[1], line: true },
-              ]}
-            />
+            hasTrendData && (
+              <ChartLegend
+                items={[
+                  { label: 'Estimasi', color: theme.series[0], line: true },
+                  { label: 'Aktual', color: theme.series[1], line: true },
+                ]}
+              />
+            )
           }
           table={{
             columns: [
@@ -248,6 +257,9 @@ export default function Dashboard() {
             ],
             rows: trend,
           }}
+          empty={!hasTrendData}
+          emptyTitle="Belum ada laba untuk ditampilkan"
+          emptyDescription="Isi target penjualan per bulan di kalkulator (estimasi), atau catat penjualan nyata di menu Analisis Keuntungan."
         >
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={trend} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
@@ -314,7 +326,7 @@ export default function Dashboard() {
             <BarChart data={marginRows} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 0 }}>
               <CartesianGrid stroke={theme.grid} horizontal={false} />
               <XAxis type="number" tickFormatter={(value) => `${value}%`} tick={{ fill: theme.text, fontSize: 11 }} stroke={theme.axis} tickLine={false} />
-              <YAxis type="category" dataKey="name" tick={{ fill: theme.text, fontSize: 11 }} stroke={theme.axis} tickLine={false} axisLine={false} width={150} />
+              <YAxis type="category" dataKey="name" tick={<CategoryTick fill={theme.text} />} interval={0} stroke={theme.axis} tickLine={false} axisLine={false} width={CATEGORY_AXIS_WIDTH} />
               <ReferenceLine x={settings.lowMarginThreshold} stroke={theme.warning} strokeDasharray="4 4" />
               <ReferenceLine x={0} stroke={theme.axis} />
               <Tooltip

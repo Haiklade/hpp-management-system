@@ -24,6 +24,7 @@ import { Button } from '../components/common/Button.jsx';
 import { Alert } from '../components/common/Feedback.jsx';
 import { SegmentedControl } from '../components/common/FormControls.jsx';
 import { StatCard } from '../components/common/DataDisplay.jsx';
+import { SteamWashTemplateCard } from '../components/templates/SteamWashTemplateCard.jsx';
 import { createBackup, countRecords, validateBackup } from '../services/backupService.js';
 import { buildFilename, downloadBlob } from '../services/exportService.js';
 import { COLLECTION_LABELS, MAX_BACKUP_FILE_BYTES } from '../config/constants.js';
@@ -268,6 +269,8 @@ export default function BackupRestore() {
           </CardBody>
         </Card>
       </div>
+
+      <SteamWashTemplateCard />
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>

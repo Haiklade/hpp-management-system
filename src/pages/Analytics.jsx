@@ -14,7 +14,7 @@ import { InfoTip } from '../components/common/InfoTip.jsx';
 import { Pagination, TableContainer } from '../components/common/Table.jsx';
 import { MarginValue, ProfitValue, StatCard } from '../components/common/DataDisplay.jsx';
 import { PeriodFilter, describeRange, usePeriodFilter } from '../components/common/PeriodFilter.jsx';
-import { ChartCard, ChartLegend, ChartTooltip } from '../components/charts/ChartCard.jsx';
+import { CATEGORY_AXIS_WIDTH, CategoryTick, ChartCard, ChartLegend, ChartTooltip } from '../components/charts/ChartCard.jsx';
 import { useChartTheme } from '../components/charts/chartTheme.js';
 import { TransactionFormModal } from '../components/analytics/TransactionFormModal.jsx';
 import { buildProfitTrend, dailyActualSeries, summarizeActuals, summarizeEstimates } from '../services/analyticsService.js';
@@ -92,7 +92,7 @@ export default function Analytics() {
     return rows.sort((a, b) => b.netProfit - a.netProfit);
   }, [estimate.rows, actual.rows]);
 
-  const chartRows = comparison.slice(0, 8).map((row) => ({ name: row.name.length > 18 ? `${row.name.slice(0, 17)}…` : row.name, fullName: row.name, estimated: row.netProfit, actual: row.actualNetProfit }));
+  const chartRows = comparison.slice(0, 8).map((row) => ({ name: row.name, fullName: row.name, estimated: row.netProfit, actual: row.actualNetProfit }));
   const transactionRows = useMemo(() => [...actual.transactions].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)), [actual.transactions]);
   const pagination = usePagination(transactionRows, 10);
   const periodText = describeRange(period.range, (date) => formatDate(date, settings.dateFormat));
@@ -204,6 +204,7 @@ export default function Analytics() {
           description="Laba bersih pada periode terpilih (8 produk teratas)"
           icon={ChartColumn}
           empty={chartRows.length === 0}
+          height={Math.max(240, chartRows.length * 40 + 32)}
           actions={
             <ChartLegend
               items={[
@@ -222,14 +223,15 @@ export default function Analytics() {
           }}
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartRows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2}>
-              <CartesianGrid stroke={theme.grid} vertical={false} />
-              <XAxis dataKey="name" tick={{ fill: theme.text, fontSize: 10 }} stroke={theme.axis} tickLine={false} interval={0} angle={-20} textAnchor="end" height={56} />
-              <YAxis tickFormatter={formatCompactRupiah} tick={{ fill: theme.text, fontSize: 11 }} stroke={theme.axis} tickLine={false} axisLine={false} width={80} />
-              <ReferenceLine y={0} stroke={theme.axis} />
+            {/* Batang horizontal: nama produk terbaca di layar HP (tanpa label miring). */}
+            <BarChart data={chartRows} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 0 }} barGap={2} barCategoryGap="22%">
+              <CartesianGrid stroke={theme.grid} horizontal={false} />
+              <XAxis type="number" tickFormatter={formatCompactRupiah} tick={{ fill: theme.text, fontSize: 11 }} stroke={theme.axis} tickLine={false} />
+              <YAxis type="category" dataKey="name" tick={<CategoryTick fill={theme.text} />} interval={0} stroke={theme.axis} tickLine={false} axisLine={false} width={CATEGORY_AXIS_WIDTH} />
+              <ReferenceLine x={0} stroke={theme.axis} />
               <Tooltip cursor={{ fill: theme.cursor }} content={<ChartTooltip formatter={(value) => formatRupiah(value)} labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label} />} />
-              <Bar dataKey="estimated" name="Estimasi" fill={theme.series[0]} radius={[4, 4, 0, 0]} maxBarSize={24} />
-              <Bar dataKey="actual" name="Aktual" fill={theme.series[1]} radius={[4, 4, 0, 0]} maxBarSize={24} />
+              <Bar dataKey="estimated" name="Estimasi" fill={theme.series[0]} radius={[0, 4, 4, 0]} maxBarSize={14} />
+              <Bar dataKey="actual" name="Aktual" fill={theme.series[1]} radius={[0, 4, 4, 0]} maxBarSize={14} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>

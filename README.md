@@ -34,10 +34,10 @@ Semua data tersimpan di **browser (localStorage)**, tanpa server dan tanpa login
 | **Pemasukan & Pengeluaran** | Catat uang masuk/keluar (gaji karyawan, listrik, wifi, belanja bahan, penjualan grosir…), isi cepat, **catat biaya rutin bulanan sekali klik**, saldo periode, grafik 6 bulan, pengeluaran terbesar per kategori. |
 | **Analisis Keuntungan** | Filter periode (hari ini, minggu, bulan, bulan lalu, tahun, rentang khusus). **Estimasi** (dari target) dan **Aktual** (dari transaksi) ditampilkan terpisah. Catat penjualan. |
 | **Laporan** | 7 laporan: HPP, bahan baku, biaya operasional, simulasi harga, margin, BEP, arus kas. Ekspor **CSV / Excel (XLSX) / JSON**, atau semua laporan sekaligus dalam 1 workbook. |
-| **Backup & Restore** | Unduh backup JSON, restore dengan validasi (ganti semua / gabungkan), hapus data contoh, muat data contoh, reset total (ketik `RESET`). |
+| **Backup & Restore** | Unduh backup JSON, restore dengan validasi (ganti semua / gabungkan), **pasang template usaha Cuci Steam Motor**, hapus data contoh, muat data contoh, reset total (ketik `RESET`). |
 | **Pengaturan** | Nama usaha, format tanggal, tema terang/gelap/sistem, default margin/markup/pembulatan/marketplace/satuan, ambang margin tipis, kelola kategori (produk, bahan, biaya, pemasukan, pengeluaran). |
 
-Lainnya: mode gelap, responsif (sidebar di desktop, bottom navigation di HP), tooltip istilah keuangan, konfirmasi sebelum hapus, toast notifikasi, skeleton loading, tampilan tabel untuk setiap grafik (aksesibilitas).
+Lainnya: mode gelap, responsif (sidebar di desktop, bottom navigation di HP; di HP tabel berubah menjadi daftar kartu dan ringkasan HPP kalkulator menempel di bawah layar), tooltip istilah keuangan, konfirmasi sebelum hapus, toast notifikasi, skeleton loading, tampilan tabel untuk setiap grafik (aksesibilitas).
 
 ## Teknologi
 
@@ -195,6 +195,19 @@ HPP **tidak** dikurangkan lagi pada arus kas karena pembelian bahan sudah dicata
 | **Total** | | **Rp 215.863** |
 | **HPP / botol** | Rp 215.863 ÷ 20 | **Rp 10.793** |
 
+### Template: Cuci Steam Motor
+Dipasang dari *Dashboard* atau *Backup & Restore → Pasang template cuci steam* (11 paket, 6 chemical, 2 kategori). Hitungan per 1 motor:
+
+| Komponen | Reguler | Premium 1× | Premium 2× |
+| --- | ---: | ---: | ---: |
+| Sabun (touchless + pre wash + semir ban) | Rp 1.475 | Rp 1.475 | Rp 1.475 |
+| Coating (Instan + Glass + Back To Black, 1 set Rp 401.000 ÷ 100 motor × lapis) | – | Rp 4.010 | Rp 8.020 |
+| Komisi premium | – | Rp 5.000 | Rp 5.000 |
+| Biaya tetap per motor | Rp 13.058 | Rp 13.058 | Rp 13.058 |
+| **HPP all-in** | **Rp 14.533** | **Rp 23.543** | **Rp 27.553** |
+
+Angka sabun Rp 1.475, biaya tetap Rp 13.058, dan asumsi 1 set coating = 100 motor berasal dari catatan pemilik; ubah di kalkulator bila pemakaian nyata berbeda.
+
 ## Asumsi penting
 
 - **Snapshot harga**: harga bahan disalin ke produk saat dihitung. Mengubah harga di master **tidak** mengubah HPP produk lama; tombol “perbarui” di kalkulator menerapkan harga terbaru.
@@ -203,6 +216,7 @@ HPP **tidak** dikurangkan lagi pada arus kas karena pembelian bahan sudah dicata
 - **Penyusutan** termasuk biaya tetap untuk BEP, tetapi **tidak** dicentang otomatis saat “Catat biaya rutin” karena bukan uang yang benar-benar keluar.
 - Mata uang Rupiah, format `Rp 1.250.000` (`Intl.NumberFormat('id-ID')`). Minggu dimulai hari Senin.
 - Produk contoh yang diedit dianggap milik pengguna dan tidak ikut terhapus oleh “Hapus Semua Data Contoh”.
+- **Template cuci steam** sudah memasukkan *biaya tetap per motor* ke HPP. Jangan masukkan biaya tetap yang sama lagi di *Biaya Operasional* untuk BEP, supaya tidak dihitung dua kali. Memasang ulang template hanya menambah paket yang belum ada (ID tetap `tpl-steam-*`).
 
 ## Penyimpanan data
 
@@ -217,13 +231,13 @@ HPP **tidak** dikurangkan lagi pada arus kas karena pembelian bahan sudah dicata
 ```
 src/
 ├─ config/        konstanta, glosarium istilah
-├─ data/          data contoh (seed)
+├─ data/          data contoh (seed) + templates/ (template usaha, mis. cuci steam motor)
 ├─ services/      calculationService (mesin hitung), product/entity, storage, migrations,
 │                 backup, export (CSV/XLSX/JSON), analytics, report
 ├─ utils/         currency, date, unitConversion, validation, sku, image, id
 ├─ context/       AppDataContext (store + auto-save), Toast, Confirm
 ├─ hooks/         tema, tabel (sort/paginasi), judul halaman & guard perubahan
-├─ components/    common (UI kit), layout, charts, calculator, products, cash, analytics
+├─ components/    common (UI kit), layout, charts, calculator, products, cash, analytics, templates
 └─ pages/         satu file per menu
 scripts/deploy-gh-pages.mjs   deploy ke GitHub Pages
 ```
@@ -238,7 +252,7 @@ Hasil terakhir (19 Des 2026):
 
 ```
 Test Files  3 passed (3)
-     Tests  95 passed (95)
+     Tests  99 passed (99)
 ```
 
-Cakupan: konversi satuan, format Rupiah & parsing angka Indonesia, validasi, semua rumus HPP/harga/marketplace/BEP/skenario, contoh perhitungan manual (termasuk sabun cuci mobil), data contoh, bootstrap tanpa seed ulang, JSON rusak, migrasi skema, backup/restore/merge, duplikasi produk & SKU, laporan, CSV (titik koma, koma desimal, anti CSV-injection), estimasi vs aktual, dan ringkasan arus kas.
+Cakupan: konversi satuan, format Rupiah & parsing angka Indonesia, validasi, semua rumus HPP/harga/marketplace/BEP/skenario, contoh perhitungan manual (termasuk sabun cuci mobil), template cuci steam motor (HPP & laba tiap paket sesuai catatan), data contoh, bootstrap tanpa seed ulang, JSON rusak, migrasi skema, backup/restore/merge, duplikasi produk & SKU, laporan, CSV (titik koma, koma desimal, anti CSV-injection), estimasi vs aktual, dan ringkasan arus kas.

@@ -41,6 +41,24 @@ import { useResolvedTheme } from '../hooks/useResolvedTheme.js';
 const AppDataContext = createContext(null);
 const ACT = ACTIVITY_CATEGORIES;
 
+/** Tambahkan item yang ID-nya belum ada (di depan); item yang sudah ada tidak ditimpa. */
+function addMissingById(existing, incoming) {
+  const ids = new Set(existing.map((item) => item.id));
+  return [...incoming.filter((item) => !ids.has(item.id)), ...existing];
+}
+
+/** Salinan state tanpa data bertanda isSample (kategori & pengaturan tetap). */
+function withoutSamples(current) {
+  return {
+    ...current,
+    products: current.products.filter((item) => !item.isSample),
+    ingredients: current.ingredients.filter((item) => !item.isSample),
+    fixedCosts: current.fixedCosts.filter((item) => !item.isSample),
+    transactions: current.transactions.filter((item) => !item.isSample),
+    cashEntries: current.cashEntries.filter((item) => !item.isSample),
+  };
+}
+
 const initialState = {
   status: 'loading',
   error: null,
@@ -453,6 +471,34 @@ export function AppDataProvider({ children }) {
         dispatch({ type: 'UPDATE', updater: (current) => ({ ...current, settings: { ...current.settings, theme } }) });
       },
 
+      /**
+       * Pasang template usaha (kategori, bahan, paket/produk). Hanya menambah yang belum ada (ID tetap),
+       * jadi aman dipasang ulang. removeSamples=true sekaligus menghapus data contoh.
+       * @param {{categories: object[], ingredients: object[], products: object[]}} template
+       */
+      applyTemplate(template, { removeSamples = false, name = 'template' } = {}) {
+        const productIds = new Set(state.products.map((item) => item.id));
+        const ingredientIds = new Set(state.ingredients.map((item) => item.id));
+        const added = {
+          products: template.products.filter((item) => !productIds.has(item.id)).length,
+          ingredients: template.ingredients.filter((item) => !ingredientIds.has(item.id)).length,
+        };
+        commit(
+          (current) => {
+            const base = removeSamples ? withoutSamples(current) : current;
+            const categoryIds = new Set(base.categories.map((item) => item.id));
+            return {
+              ...base,
+              categories: [...base.categories, ...template.categories.filter((item) => !categoryIds.has(item.id))],
+              products: addMissingById(base.products, template.products),
+              ingredients: addMissingById(base.ingredients, template.ingredients),
+            };
+          },
+          [ACT.DATA, 'CREATE', `Memasang template ${name}: ${added.products} produk/paket, ${added.ingredients} bahan`],
+        );
+        return { ok: true, added };
+      },
+
       /** Hapus semua data bertanda isSample. */
       removeSampleData() {
         const counts = {
@@ -464,27 +510,13 @@ export function AppDataProvider({ children }) {
         };
         const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
         if (total === 0) return { ok: false, counts, total };
-        commit(
-          (current) => ({
-            ...current,
-            products: current.products.filter((item) => !item.isSample),
-            ingredients: current.ingredients.filter((item) => !item.isSample),
-            fixedCosts: current.fixedCosts.filter((item) => !item.isSample),
-            transactions: current.transactions.filter((item) => !item.isSample),
-            cashEntries: current.cashEntries.filter((item) => !item.isSample),
-          }),
-          [ACT.DATA, 'DELETE', `Menghapus ${total} data contoh`],
-        );
+        commit(withoutSamples, [ACT.DATA, 'DELETE', `Menghapus ${total} data contoh`]);
         return { ok: true, counts, total };
       },
 
       /** Muat ulang data contoh (hanya menambah yang belum ada). */
       loadSampleData() {
         const sample = createSampleRecords(new Date());
-        const addMissing = (existing, incoming) => {
-          const ids = new Set(existing.map((item) => item.id));
-          return [...incoming.filter((item) => !ids.has(item.id)), ...existing];
-        };
         commit(
           (current) => {
             const categoryIds = new Set(current.categories.map((item) => item.id));
@@ -492,11 +524,11 @@ export function AppDataProvider({ children }) {
             return {
               ...current,
               categories: [...current.categories, ...missingCategories],
-              products: addMissing(current.products, sample.products),
-              ingredients: addMissing(current.ingredients, sample.ingredients),
-              fixedCosts: addMissing(current.fixedCosts, sample.fixedCosts),
-              transactions: addMissing(current.transactions, sample.transactions),
-              cashEntries: addMissing(current.cashEntries, sample.cashEntries),
+              products: addMissingById(current.products, sample.products),
+              ingredients: addMissingById(current.ingredients, sample.ingredients),
+              fixedCosts: addMissingById(current.fixedCosts, sample.fixedCosts),
+              transactions: addMissingById(current.transactions, sample.transactions),
+              cashEntries: addMissingById(current.cashEntries, sample.cashEntries),
             };
           },
           [ACT.DATA, 'CREATE', 'Memuat data contoh'],

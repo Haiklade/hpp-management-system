@@ -14,6 +14,7 @@ import { Modal } from '../components/common/Modal.jsx';
 import { NumberInput, Select, TextArea, TextInput, Toggle } from '../components/common/FormControls.jsx';
 import { Pagination, SearchInput, SortableHeader, TableContainer } from '../components/common/Table.jsx';
 import { StatCard } from '../components/common/DataDisplay.jsx';
+import { MobileCard, MobileCardList, MobileSortSelect } from '../components/common/MobileList.jsx';
 import { useChartTheme } from '../components/charts/chartTheme.js';
 import { summarizeFixedCosts, toMonthlyAmount } from '../services/calculationService.js';
 import { COST_PERIODS } from '../config/constants.js';
@@ -29,6 +30,30 @@ const ACCESSORS = {
   monthly: (item) => item.monthly,
   date: (item) => item.date,
 };
+
+const MOBILE_SORT_OPTIONS = [
+  { key: 'monthly', direction: 'desc', label: 'Biaya per bulan terbesar' },
+  { key: 'name', direction: 'asc', label: 'Nama A–Z' },
+  { key: 'date', direction: 'desc', label: 'Tanggal terbaru' },
+];
+
+const DANGER_GHOST = 'text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50';
+
+/** Saklar aktif/nonaktif biaya (tabel & kartu mobile). */
+function ActiveSwitch({ cost, onToggle }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={cost.isActive}
+      aria-label={`${cost.isActive ? 'Nonaktifkan' : 'Aktifkan'} ${cost.name}`}
+      onClick={onToggle}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${cost.isActive ? 'bg-blue-600 dark:bg-blue-500' : 'bg-slate-300 dark:bg-slate-700'}`}
+    >
+      <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${cost.isActive ? 'translate-x-4.5' : 'translate-x-0.5'}`} />
+    </button>
+  );
+}
 
 /** Modal tambah/edit biaya tetap. */
 function FixedCostModal({ cost, categories, onSave, onClose }) {
@@ -108,7 +133,7 @@ export default function OperationalCosts() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [sort, toggleSort] = useSort({ key: 'monthly', direction: 'desc' });
+  const [sort, toggleSort, setSort] = useSort({ key: 'monthly', direction: 'desc' });
   const [editing, setEditing] = useState(undefined); // undefined = tertutup, null = baru, objek = edit
   const categories = lookups.categoriesOf('cost');
 
@@ -185,8 +210,8 @@ export default function OperationalCosts() {
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card>
-          <div className="grid gap-3 border-b border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_200px_160px] dark:border-slate-800">
-            <SearchInput value={search} onChange={resetTo(setSearch)} placeholder="Cari nama biaya…" label="Cari biaya" className="sm:col-span-2 lg:col-span-1" />
+          <div className="grid grid-cols-2 gap-3 border-b border-slate-200 p-4 lg:grid-cols-[1fr_200px_160px] dark:border-slate-800">
+            <SearchInput value={search} onChange={resetTo(setSearch)} placeholder="Cari nama biaya…" label="Cari biaya" className="col-span-2 lg:col-span-1" />
             <select className="form-control" value={categoryFilter} onChange={(event) => resetTo(setCategoryFilter)(event.target.value)} aria-label="Filter kategori">
               <option value="all">Semua kategori</option>
               {categories.map((category) => (
@@ -200,6 +225,7 @@ export default function OperationalCosts() {
               <option value="active">Aktif</option>
               <option value="inactive">Nonaktif</option>
             </select>
+            <MobileSortSelect sort={sort} onChange={setSort} options={MOBILE_SORT_OPTIONS} className="col-span-2" />
           </div>
           {fixedCosts.length === 0 ? (
             <EmptyState
@@ -216,7 +242,38 @@ export default function OperationalCosts() {
             <EmptyState compact title="Tidak ada biaya yang cocok" description="Ubah kata kunci atau filter." />
           ) : (
             <>
-              <TableContainer label="Tabel biaya operasional">
+              <MobileCardList label="Daftar biaya operasional">
+                {pagination.pageItems.map((cost) => (
+                  <MobileCard
+                    key={cost.id}
+                    title={<span className={cost.isActive ? '' : 'text-slate-500 dark:text-slate-400'}>{cost.name}</span>}
+                    aside={<ActiveSwitch cost={cost} onToggle={() => handleToggle(cost)} />}
+                    subtitle={`${cost.categoryName} · mulai ${formatDate(cost.date, settings.dateFormat)}`}
+                    badges={
+                      !cost.isActive || cost.isSample ? (
+                        <>
+                          {!cost.isActive && <Badge tone="neutral">Nonaktif</Badge>}
+                          {cost.isSample && <Badge tone="violet">Contoh</Badge>}
+                        </>
+                      ) : null
+                    }
+                    facts={[
+                      { label: `Nominal (${periodLabel(cost.period).toLowerCase()})`, value: formatRupiah(cost.amount) },
+                      { label: 'Per bulan', value: formatRupiah(cost.monthly) },
+                      ...(cost.notes ? [{ label: 'Catatan', value: <span className="font-normal">{cost.notes}</span>, wide: true }] : []),
+                    ]}
+                    actions={
+                      <>
+                        <Button variant="ghost" size="icon" icon={Trash} onClick={() => handleDelete(cost)} aria-label={`Hapus ${cost.name}`} className={DANGER_GHOST} />
+                        <Button variant="secondary" size="sm" icon={Pencil} onClick={() => setEditing(cost)} className="h-9">
+                          Edit
+                        </Button>
+                      </>
+                    }
+                  />
+                ))}
+              </MobileCardList>
+              <TableContainer label="Tabel biaya operasional" className="hidden md:block">
                 <table className="table-base min-w-[860px]">
                   <thead>
                     <tr>
@@ -235,7 +292,7 @@ export default function OperationalCosts() {
                   <tbody>
                     {pagination.pageItems.map((cost) => (
                       <tr key={cost.id} className={cost.isActive ? '' : 'opacity-60'}>
-                        <td className="max-w-64">
+                        <td className="max-w-64 min-w-44">
                           <span className="font-medium text-slate-900 dark:text-slate-100">{cost.name}</span>
                           {cost.isSample && (
                             <Badge tone="violet" className="ml-1.5">
@@ -250,16 +307,7 @@ export default function OperationalCosts() {
                         <td className="num text-right font-medium whitespace-nowrap">{formatRupiah(cost.monthly)}</td>
                         <td className="num whitespace-nowrap text-slate-600 dark:text-slate-400">{formatDate(cost.date, settings.dateFormat)}</td>
                         <td>
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={cost.isActive}
-                            aria-label={`${cost.isActive ? 'Nonaktifkan' : 'Aktifkan'} ${cost.name}`}
-                            onClick={() => handleToggle(cost)}
-                            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${cost.isActive ? 'bg-blue-600 dark:bg-blue-500' : 'bg-slate-300 dark:bg-slate-700'}`}
-                          >
-                            <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${cost.isActive ? 'translate-x-4.5' : 'translate-x-0.5'}`} />
-                          </button>
+                          <ActiveSwitch cost={cost} onToggle={() => handleToggle(cost)} />
                         </td>
                         <td className="text-right whitespace-nowrap">
                           <Button variant="ghost" size="icon-sm" icon={Pencil} onClick={() => setEditing(cost)} aria-label={`Edit ${cost.name}`} title="Edit" />
@@ -270,7 +318,7 @@ export default function OperationalCosts() {
                             onClick={() => handleDelete(cost)}
                             aria-label={`Hapus ${cost.name}`}
                             title="Hapus"
-                            className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50"
+                            className={DANGER_GHOST}
                           />
                         </td>
                       </tr>

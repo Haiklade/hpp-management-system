@@ -139,7 +139,7 @@ export const THEME_OPTIONS = [
   { value: 'system', label: 'Ikuti sistem' },
 ];
 
-export const YIELD_UNITS = ['pcs', 'botol', 'jerigen', 'pouch', 'liter', 'kg', 'porsi', 'box', 'cup', 'pack', 'toples', 'loyang'];
+export const YIELD_UNITS = ['pcs', 'motor', 'mobil', 'unit', 'botol', 'jerigen', 'pouch', 'liter', 'kg', 'porsi', 'box', 'cup', 'pack', 'toples', 'loyang'];
 
 export const PROFIT_STATUS = {
   LOSS: 'loss',

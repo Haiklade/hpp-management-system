@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Boxes, ChartNoAxesColumn, Package, RotateCcw, Save, Scale, Tag, TriangleAlert, Undo2, Wheat } from 'lucide-react';
 import { useAppData } from '../context/AppDataContext.jsx';
@@ -303,20 +304,32 @@ function CalculatorEditor({ productId }) {
         </div>
       </div>
 
-      {/* Bilah ringkasan untuk layar kecil */}
-      <div className="no-print fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md lg:bottom-0 lg:left-64 xl:hidden dark:border-slate-800 dark:bg-slate-900/95">
-        <div className="mx-auto flex max-w-3xl items-center gap-3">
-          <button type="button" onClick={scrollToSummary} className="min-w-0 flex-1 text-left" aria-label="Lihat ringkasan HPP lengkap">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">HPP / {draft.yieldUnit} · Harga · Profit bersih</p>
-            <p className="num truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
-              {formatRupiah(metrics.hppPerUnit, { precise: true })} · {formatRupiah(metrics.sellingPrice)} · <ProfitValue value={metrics.netProfitPerUnit} />
-            </p>
-          </button>
-          <Button size="md" icon={Save} onClick={handleSave}>
-            Simpan
-          </Button>
-        </div>
-      </div>
+      {/* Bilah ringkasan untuk layar kecil. Dirender ke <body> (portal) agar selalu menempel ke layar,
+          tidak terpengaruh transform/animasi pada pembungkus halaman. */}
+      {createPortal(
+        <div className="no-print fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-slate-200 bg-white/95 px-4 py-2 backdrop-blur-md lg:bottom-0 lg:left-64 xl:hidden dark:border-slate-800 dark:bg-slate-900/95">
+          <div className="mx-auto flex max-w-3xl items-center gap-3">
+            <button type="button" onClick={scrollToSummary} className="grid min-w-0 flex-1 grid-cols-3 gap-2 text-left" aria-label="Lihat ringkasan HPP lengkap">
+              <span className="min-w-0">
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400">HPP / {draft.yieldUnit || 'unit'}</span>
+                <span className="num block truncate text-sm font-semibold text-slate-900 dark:text-slate-50">{formatRupiah(metrics.hppPerUnit)}</span>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400">Harga jual</span>
+                <span className="num block truncate text-sm font-semibold text-slate-900 dark:text-slate-50">{formatRupiah(metrics.sellingPrice)}</span>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400">Profit / unit</span>
+                <ProfitValue value={metrics.netProfitPerUnit} className="block truncate text-sm font-semibold" />
+              </span>
+            </button>
+            <Button size="md" icon={Save} onClick={handleSave}>
+              Simpan
+            </Button>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

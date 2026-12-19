@@ -26,6 +26,7 @@ import { Alert, EmptyState } from '../components/common/Feedback.jsx';
 import { SegmentedControl, Toggle } from '../components/common/FormControls.jsx';
 import { Pagination, SearchInput, SortableHeader, TableContainer } from '../components/common/Table.jsx';
 import { ProfitValue, StatCard } from '../components/common/DataDisplay.jsx';
+import { MobileCard, MobileCardList, MobileSortSelect } from '../components/common/MobileList.jsx';
 import { PeriodFilter, describeRange, usePeriodFilter } from '../components/common/PeriodFilter.jsx';
 import { ChartCard, ChartLegend, ChartTooltip } from '../components/charts/ChartCard.jsx';
 import { useChartTheme } from '../components/charts/chartTheme.js';
@@ -45,6 +46,15 @@ const ACCESSORS = {
 
 const paymentLabel = (value) => PAYMENT_METHODS.find((method) => method.value === value)?.label || value;
 
+const MOBILE_SORT_OPTIONS = [
+  { key: 'date', direction: 'desc', label: 'Terbaru' },
+  { key: 'date', direction: 'asc', label: 'Terlama' },
+  { key: 'amount', direction: 'desc', label: 'Masuk terbesar' },
+  { key: 'amount', direction: 'asc', label: 'Keluar terbesar' },
+];
+
+const DANGER_GHOST = 'text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50';
+
 export default function CashFlow() {
   useDocumentTitle('Pemasukan & Pengeluaran');
   const { cashEntries, transactions, fixedCosts, lookups, settings, actions } = useAppData();
@@ -56,7 +66,7 @@ export default function CashFlow() {
   const [typeFilter, setTypeFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [sort, toggleSort] = useSort({ key: 'date', direction: 'desc' });
+  const [sort, toggleSort, setSort] = useSort({ key: 'date', direction: 'desc' });
   const [editor, setEditor] = useState(null); // { entry, type }
   const [showRecurring, setShowRecurring] = useState(false);
 
@@ -141,7 +151,7 @@ export default function CashFlow() {
         description="Catat uang masuk & keluar usaha: gaji karyawan, listrik, wifi, belanja bahan, penjualan grosir, dan lainnya."
         actions={
           <>
-            <Button variant="secondary" icon={CalendarCheck} onClick={() => setShowRecurring(true)}>
+            <Button variant="secondary" icon={CalendarCheck} onClick={() => setShowRecurring(true)} className="max-sm:order-last max-sm:basis-full">
               Catat biaya rutin
             </Button>
             <Button variant="success" icon={ArrowDownLeft} onClick={() => setEditor({ entry: null, type: 'income' })}>
@@ -284,18 +294,20 @@ export default function CashFlow() {
           description={`${periodText}${includeSales && summary.salesCount ? ` · ditambah ${summary.salesCount} transaksi penjualan (${formatRupiah(summary.salesIncome)})` : ''}`}
           icon={Wallet}
         />
-        <div className="grid gap-3 border-b border-slate-200 p-4 md:grid-cols-[auto_1fr_220px] dark:border-slate-800">
+        <div className="grid grid-cols-2 gap-3 border-b border-slate-200 p-4 md:grid-cols-[auto_1fr_220px] dark:border-slate-800">
           <SegmentedControl
             label="Filter jenis"
             value={typeFilter}
             onChange={resetTo(setTypeFilter)}
+            className="col-span-2 md:col-span-1 max-md:[&>button]:flex-1"
             options={[
               { value: 'all', label: 'Semua' },
               { value: 'income', label: 'Pemasukan' },
               { value: 'expense', label: 'Pengeluaran' },
             ]}
           />
-          <SearchInput value={search} onChange={resetTo(setSearch)} placeholder="Cari keterangan, kategori, catatan…" label="Cari catatan kas" />
+          <SearchInput value={search} onChange={resetTo(setSearch)} placeholder="Cari keterangan, kategori, catatan…" label="Cari catatan kas" className="col-span-2 md:col-span-1" />
+          <MobileSortSelect sort={sort} onChange={setSort} options={MOBILE_SORT_OPTIONS} />
           <select className="form-control" value={categoryFilter} onChange={(event) => resetTo(setCategoryFilter)(event.target.value)} aria-label="Filter kategori">
             <option value="all">Semua kategori</option>
             {cashCategories.map((category) => (
@@ -327,7 +339,41 @@ export default function CashFlow() {
           <EmptyState compact title="Tidak ada catatan yang cocok" description="Ubah periode, jenis, kategori, atau kata kunci pencarian." />
         ) : (
           <>
-            <TableContainer label="Tabel pemasukan dan pengeluaran">
+            <MobileCardList label="Daftar pemasukan dan pengeluaran">
+              {pagination.pageItems.map((entry) => (
+                <MobileCard
+                  key={entry.id}
+                  title={entry.description}
+                  aside={<ProfitValue value={entry.type === 'income' ? entry.amount : -entry.amount} showSign className="font-semibold" />}
+                  subtitle={`${formatDate(entry.date, settings.dateFormat)} · ${entry.categoryName} · ${paymentLabel(entry.paymentMethod)}`}
+                  badges={
+                    entry.isSample || entry.sourceFixedCostId || entry.notes ? (
+                      <>
+                        {entry.isSample && <Badge tone="violet">Contoh</Badge>}
+                        {entry.sourceFixedCostId && <Badge tone="blue">Rutin</Badge>}
+                        {entry.notes && <span className="min-w-0 truncate text-xs text-slate-500 dark:text-slate-400">{entry.notes}</span>}
+                      </>
+                    ) : null
+                  }
+                  actions={
+                    <>
+                      <Button variant="ghost" size="icon" icon={Trash} onClick={() => handleDelete(entry)} aria-label={`Hapus ${entry.description}`} className={DANGER_GHOST} />
+                      <Button variant="secondary" size="sm" icon={Pencil} onClick={() => setEditor({ entry, type: entry.type })} className="h-9">
+                        Edit
+                      </Button>
+                    </>
+                  }
+                />
+              ))}
+              <li className="num flex items-center justify-between gap-3 bg-slate-50/70 px-4 py-3 text-sm dark:bg-slate-800/40">
+                <span className="font-medium text-slate-700 dark:text-slate-300">Total {filtered.length} catatan</span>
+                <span className="text-right text-xs">
+                  <span className="block text-emerald-700 dark:text-emerald-400">+{formatRupiah(filteredTotals.income)}</span>
+                  <span className="block text-red-600 dark:text-red-400">−{formatRupiah(filteredTotals.expense)}</span>
+                </span>
+              </li>
+            </MobileCardList>
+            <TableContainer label="Tabel pemasukan dan pengeluaran" className="hidden md:block">
               <table className="table-base min-w-[860px]">
                 <thead>
                   <tr>
@@ -372,7 +418,7 @@ export default function CashFlow() {
                           onClick={() => handleDelete(entry)}
                           aria-label={`Hapus ${entry.description}`}
                           title="Hapus"
-                          className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50"
+                          className={DANGER_GHOST}
                         />
                       </td>
                     </tr>

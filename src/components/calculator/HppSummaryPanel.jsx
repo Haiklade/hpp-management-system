@@ -1,4 +1,4 @@
-import { Calculator, TriangleAlert } from 'lucide-react';
+import { Calculator, Info, TriangleAlert } from 'lucide-react';
 import { Card } from '../common/Card.jsx';
 import { MarginValue, ProfitValue, SummaryRow } from '../common/DataDisplay.jsx';
 import { StatusBadge } from '../common/Badge.jsx';
@@ -18,6 +18,8 @@ export function HppSummaryPanel({ metrics, product, threshold, children }) {
   const total = production.totalBatchCost;
   const unit = product.yieldUnit || 'unit';
   const showMarketplace = marketplace.enabled || marketplace.discountPct > 0;
+  // Formulir baru yang belum diisi: tampilkan petunjuk netral, bukan peringatan kuning.
+  const isBlank = total === 0 && !(production.batchYield > 0);
 
   return (
     <Card as="aside" aria-label="Ringkasan HPP" className="overflow-hidden">
@@ -39,7 +41,13 @@ export function HppSummaryPanel({ metrics, product, threshold, children }) {
       </div>
 
       <div className="space-y-5 px-5 py-4">
-        {production.issues.length > 0 && (
+        {isBlank && (
+          <p className="flex gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/50 dark:text-slate-300">
+            <Info className="mt-px size-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+            Isi jumlah hasil per batch dan biaya produksi. HPP & harga jual dihitung otomatis di sini.
+          </p>
+        )}
+        {!isBlank && production.issues.length > 0 && (
           <ul className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
             {production.issues.map((issue) => (
               <li key={issue} className="flex gap-1.5">
@@ -52,13 +60,14 @@ export function HppSummaryPanel({ metrics, product, threshold, children }) {
 
         <section aria-label="Komposisi biaya per batch">
           <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">Biaya produksi per batch</h3>
-          <div className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-            {total > 0 &&
-              COMPOSITION.map((item) => {
+          {total > 0 && (
+            <div className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              {COMPOSITION.map((item) => {
                 const share = (production.composition[item.key] / total) * 100;
                 return share > 0 ? <div key={item.key} className={item.className} style={{ width: `${share}%` }} title={`${item.label} ${formatPercent(share)}`} /> : null;
               })}
-          </div>
+            </div>
+          )}
           <div className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
             {COMPOSITION.map((item) => (
               <div key={item.key} className="flex items-center justify-between gap-2 py-1.5 text-sm">
@@ -82,7 +91,11 @@ export function HppSummaryPanel({ metrics, product, threshold, children }) {
             <SummaryRow label={pricing.priceMode === 'manual' ? 'Harga jual (manual)' : 'Harga jual final'} value={formatRupiah(pricing.sellingPrice)} strong />
             <SummaryRow label="Laba kotor / unit" term="grossProfit" value={<ProfitValue value={pricing.grossProfitPerUnit} precise />} />
             <SummaryRow label="Margin" term="margin" value={<MarginValue value={pricing.grossMarginPct} threshold={threshold} />} />
-            <SummaryRow label="Markup" term="markup" value={formatPercent(pricing.grossMarkupPct)} />
+            <SummaryRow
+              label="Markup"
+              term="markup"
+              value={pricing.grossMarkupPct === null || pricing.grossMarkupPct === undefined ? <span className="text-slate-500">—</span> : formatPercent(pricing.grossMarkupPct)}
+            />
             <SummaryRow label="Laba kotor / batch" value={<ProfitValue value={pricing.grossProfitPerBatch} />} />
           </div>
         </section>

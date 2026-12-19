@@ -2,12 +2,15 @@ import { useMemo, useState } from 'react';
 
 const collator = new Intl.Collator('id-ID', { numeric: true, sensitivity: 'base' });
 
-/** State urutan kolom: klik kolom yang sama membalik arah. */
+/**
+ * State urutan kolom: klik kolom yang sama membalik arah.
+ * @returns {[sort, toggleSort, setSort]} setSort dipakai pilihan "Urutkan" di tampilan kartu (mobile).
+ */
 export function useSort(initialSort) {
   const [sort, setSort] = useState(initialSort);
   const toggleSort = (key) =>
     setSort((current) => (current.key === key ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' } : { key, direction: 'asc' }));
-  return [sort, toggleSort];
+  return [sort, toggleSort, setSort];
 }
 
 /**

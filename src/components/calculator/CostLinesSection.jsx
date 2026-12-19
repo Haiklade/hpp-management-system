@@ -5,6 +5,7 @@ import { Button } from '../common/Button.jsx';
 import { Badge } from '../common/Badge.jsx';
 import { EmptyState } from '../common/Feedback.jsx';
 import { TableContainer } from '../common/Table.jsx';
+import { MobileCard, MobileCardList } from '../common/MobileList.jsx';
 import { LineItemModal } from './LineItemModal.jsx';
 import { getSnapshotStatus } from '../../services/productService.js';
 import { defaultUsageUnitFor } from '../../services/productService.js';
@@ -64,6 +65,29 @@ export function CostLinesSection({
     });
   };
 
+  const errorKey = kind === 'packaging' ? 'packaging' : 'materials';
+  const totalLabel = `Total ${kind === 'packaging' ? 'kemasan' : 'bahan baku'} per batch`;
+
+  /** Badge basis, status snapshot harga, dan tombol perbarui (sama untuk tabel & kartu). */
+  const renderLineMeta = (line, snapshot) => (
+    <>
+      {line.basis === 'unit' && <Badge tone="blue">per unit produk</Badge>}
+      {snapshot?.type === 'synced' && <span className="text-xs text-slate-500 dark:text-slate-400">Snapshot {formatDate(line.priceSnapshotAt, 'short')}</span>}
+      {snapshot?.type === 'outdated' && (
+        <button
+          type="button"
+          onClick={() => syncWithMaster(line, snapshot.master)}
+          className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-left text-xs font-medium text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900"
+          title="Harga master berbeda dari snapshot produk ini"
+        >
+          <RefreshCw className="size-3 shrink-0" aria-hidden="true" />
+          Master kini {formatRupiah(snapshot.master.purchasePrice)} — perbarui
+        </button>
+      )}
+      {snapshot?.type === 'missing' && <Badge tone="neutral">Master dihapus</Badge>}
+    </>
+  );
+
   return (
     <Card>
       <CardHeader
@@ -89,7 +113,39 @@ export function CostLinesSection({
           }
         />
       ) : (
-        <TableContainer label={title}>
+        <>
+        <MobileCardList label={title}>
+          {lines.map((line) => {
+            const result = resultById.get(line.id);
+            const snapshot = getSnapshotStatus(line, ingredientById);
+            const error = errors[`${errorKey}.${line.id}`] || (result && !result.ok ? result.error : null);
+            const hasMeta = line.basis === 'unit' || snapshot;
+            return (
+              <MobileCard
+                key={line.id}
+                title={line.name || 'Tanpa nama'}
+                aside={formatRupiah(result?.cost ?? 0, { precise: true })}
+                subtitle={`${formatRupiah(line.purchasePrice)} / ${formatNumber(line.packageSize, { maximumFractionDigits: 3 })} ${getUnitShortLabel(line.purchaseUnit)} · pakai ${formatNumber(line.usageQty, { maximumFractionDigits: 3 })} ${getUnitShortLabel(line.usageUnit)}`}
+                badges={hasMeta ? renderLineMeta(line, snapshot) : null}
+                actions={
+                  <>
+                    <Button variant="ghost" size="icon" icon={Trash} onClick={() => removeLine(line)} aria-label={`Hapus ${line.name}`} className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50" />
+                    <Button variant="secondary" size="sm" icon={Pencil} onClick={() => setModal({ line })} className="h-9">
+                      Edit
+                    </Button>
+                  </>
+                }
+              >
+                {error && <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
+              </MobileCard>
+            );
+          })}
+          <li className="num flex items-center justify-between gap-3 bg-slate-50/70 px-4 py-3 text-sm dark:bg-slate-800/40">
+            <span className="text-slate-600 dark:text-slate-400">{totalLabel}</span>
+            <span className="font-semibold text-slate-900 dark:text-slate-50">{formatRupiah(total, { precise: true })}</span>
+          </li>
+        </MobileCardList>
+        <TableContainer label={title} className="hidden md:block">
           <table className="table-base min-w-[760px]">
             <thead>
               <tr>
@@ -118,29 +174,12 @@ export function CostLinesSection({
               {lines.map((line) => {
                 const result = resultById.get(line.id);
                 const snapshot = getSnapshotStatus(line, ingredientById);
-                const error = errors[`${kind === 'packaging' ? 'packaging' : 'materials'}.${line.id}`] || (result && !result.ok ? result.error : null);
+                const error = errors[`${errorKey}.${line.id}`] || (result && !result.ok ? result.error : null);
                 return (
                   <tr key={line.id}>
                     <td>
                       <div className="font-medium text-slate-900 dark:text-slate-100">{line.name || 'Tanpa nama'}</div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        {line.basis === 'unit' && <Badge tone="blue">per unit produk</Badge>}
-                        {snapshot?.type === 'synced' && (
-                          <span className="text-xs text-slate-500 dark:text-slate-400">Snapshot {formatDate(line.priceSnapshotAt, 'short')}</span>
-                        )}
-                        {snapshot?.type === 'outdated' && (
-                          <button
-                            type="button"
-                            onClick={() => syncWithMaster(line, snapshot.master)}
-                            className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900"
-                            title="Harga master berbeda dari snapshot produk ini"
-                          >
-                            <RefreshCw className="size-3" aria-hidden="true" />
-                            Master kini {formatRupiah(snapshot.master.purchasePrice)} — perbarui
-                          </button>
-                        )}
-                        {snapshot?.type === 'missing' && <Badge tone="neutral">Master dihapus</Badge>}
-                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">{renderLineMeta(line, snapshot)}</div>
                       {error && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
                     </td>
                     <td className="num text-right">{formatRupiah(line.purchasePrice)}</td>
@@ -165,7 +204,7 @@ export function CostLinesSection({
             <tfoot>
               <tr>
                 <td colSpan={5} className="px-3 py-3 text-right text-sm font-medium text-slate-600 dark:text-slate-400">
-                  Total {kind === 'packaging' ? 'kemasan' : 'bahan baku'} per batch
+                  {totalLabel}
                 </td>
                 <td className="num px-3 py-3 text-right text-sm font-semibold text-slate-900 dark:text-slate-50">{formatRupiah(total, { precise: true })}</td>
                 <td />
@@ -173,6 +212,7 @@ export function CostLinesSection({
             </tfoot>
           </table>
         </TableContainer>
+        </>
       )}
 
       {modal && (

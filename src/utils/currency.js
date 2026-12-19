@@ -32,7 +32,9 @@ function isMissing(value) {
 }
 
 /**
- * Format nominal Rupiah.
+ * Format nominal Rupiah: "Rp 1.250.000", "-Rp 5.000".
+ * Disusun manual (bukan style:'currency') karena Safari iOS menampilkan "Rp0" tanpa spasi,
+ * sehingga tampilan berbeda antar browser. Spasi tak-terputus menjaga "Rp" tetap satu baris dengan angkanya.
  * @param {number} value
  * @param {{precise?: boolean, fallback?: string}} [options]
  *   precise=true menampilkan hingga 2 desimal (untuk harga per gram/ml, HPP per unit).
@@ -40,13 +42,9 @@ function isMissing(value) {
 export function formatRupiah(value, { precise = false, fallback = '—' } = {}) {
   if (isMissing(value)) return fallback;
   const decimals = precise ? 2 : 0;
-  const formatter = getFormatter(`idr-${decimals}`, {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: decimals,
-  });
-  return formatter.format(roundTo(Number(value), decimals));
+  const rounded = roundTo(Number(value), decimals);
+  const digits = getFormatter(`idr-${decimals}`, { minimumFractionDigits: 0, maximumFractionDigits: decimals }).format(Math.abs(rounded));
+  return `${rounded < 0 ? '-' : ''}Rp\u00a0${digits}`;
 }
 
 /** Format angka biasa dengan pemisah ribuan titik dan desimal koma. */

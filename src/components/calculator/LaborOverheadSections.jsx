@@ -63,9 +63,13 @@ export function OverheadSection({ items, onChange, breakdown, directCost, errors
       <CardBody className="space-y-3">
         {items.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">Tidak ada overhead. Tambahkan item bila ada.</p>}
         {items.map((item) => (
-          <div key={item.id} className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1.4fr_1fr_1fr_auto_auto] sm:items-end sm:border-0 sm:p-0 dark:border-slate-800">
-            <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600 sm:sr-only dark:text-slate-400">Nama overhead</span>
+          // Mobile: baris 1 = nama + hapus, baris 2 = metode + nilai + hasil. Desktop: satu baris.
+          <div
+            key={item.id}
+            className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-slate-200 p-2.5 sm:grid-cols-[1.4fr_1fr_1fr_auto_auto] sm:items-end sm:border-0 sm:p-0 dark:border-slate-800"
+          >
+            <label className="block max-sm:col-span-2">
+              <span className="sr-only">Nama overhead</span>
               <input
                 className="form-control"
                 value={item.name}
@@ -76,7 +80,7 @@ export function OverheadSection({ items, onChange, breakdown, directCost, errors
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600 sm:sr-only dark:text-slate-400">Metode alokasi</span>
+              <span className="sr-only">Metode alokasi</span>
               <select className="form-control" value={item.method} onChange={(event) => updateItem(item.id, { method: event.target.value })} aria-label={`Metode alokasi ${item.name}`}>
                 {OVERHEAD_METHODS.map((method) => (
                   <option key={method.value} value={method.value}>
@@ -93,7 +97,7 @@ export function OverheadSection({ items, onChange, breakdown, directCost, errors
               aria-label={`Nilai ${item.name || 'overhead'}`}
               error={errors[`overhead.${item.id}`]}
             />
-            <p className="num text-sm whitespace-nowrap text-slate-600 sm:min-w-28 sm:pb-2 sm:text-right dark:text-slate-400">
+            <p className="num text-right text-sm whitespace-nowrap text-slate-600 sm:min-w-28 sm:pb-2 dark:text-slate-400">
               = {formatRupiah(costById.get(item.id) ?? 0, { precise: true })}
             </p>
             <Button
@@ -102,7 +106,7 @@ export function OverheadSection({ items, onChange, breakdown, directCost, errors
               icon={Trash}
               onClick={() => onChange(items.filter((current) => current.id !== item.id))}
               aria-label={`Hapus overhead ${item.name}`}
-              className="justify-self-end text-red-600 hover:bg-red-50 sm:mb-1 dark:text-red-400 dark:hover:bg-red-950/50"
+              className="justify-self-end text-red-600 hover:bg-red-50 max-sm:col-start-3 max-sm:row-start-1 sm:mb-1 dark:text-red-400 dark:hover:bg-red-950/50"
             />
           </div>
         ))}

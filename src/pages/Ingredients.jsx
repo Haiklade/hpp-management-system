@@ -13,6 +13,7 @@ import { Alert, EmptyState } from '../components/common/Feedback.jsx';
 import { Modal } from '../components/common/Modal.jsx';
 import { NumberInput, Select, TextArea, TextInput } from '../components/common/FormControls.jsx';
 import { Pagination, SearchInput, SortableHeader, TableContainer } from '../components/common/Table.jsx';
+import { MobileCard, MobileCardList, MobileSortSelect } from '../components/common/MobileList.jsx';
 import { ChartTooltip } from '../components/charts/ChartCard.jsx';
 import { useChartTheme } from '../components/charts/chartTheme.js';
 import { getIngredientUnitPrice } from '../services/entityService.js';
@@ -29,6 +30,24 @@ const ACCESSORS = {
   unitPrice: (item) => item.unitPrice,
   updatedAt: (item) => new Date(item.ingredient.updatedAt).getTime(),
 };
+
+const MOBILE_SORT_OPTIONS = [
+  { key: 'name', direction: 'asc', label: 'Nama A–Z' },
+  { key: 'price', direction: 'desc', label: 'Harga beli tertinggi' },
+  { key: 'updatedAt', direction: 'desc', label: 'Terakhir diperbarui' },
+];
+
+const DANGER_GHOST = 'text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50';
+
+/** Label pemakaian bahan di produk (dipakai tabel & kartu mobile). */
+function UsageBadge({ usage }) {
+  if (usage.products === 0) return null;
+  return (
+    <Badge tone={usage.outdated > 0 ? 'amber' : 'neutral'} title={usage.outdated > 0 ? `${usage.outdated} produk memakai harga lama` : undefined}>
+      {usage.products} produk{usage.outdated > 0 ? ` · ${usage.outdated} lama` : ''}
+    </Badge>
+  );
+}
 
 const UNIT_OPTIONS = getGroupedUnitOptions();
 
@@ -197,7 +216,7 @@ export default function Ingredients() {
   const confirm = useConfirm();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [sort, toggleSort] = useSort({ key: 'name', direction: 'asc' });
+  const [sort, toggleSort, setSort] = useSort({ key: 'name', direction: 'asc' });
   const [editor, setEditor] = useState(null); // { ingredient, mode }
   const [historyId, setHistoryId] = useState(null);
   const categories = lookups.categoriesOf('ingredient');
@@ -287,8 +306,9 @@ export default function Ingredients() {
       )}
 
       <div className="card">
-        <div className="grid gap-3 border-b border-slate-200 p-4 sm:grid-cols-[1fr_240px] dark:border-slate-800">
-          <SearchInput value={search} onChange={resetTo(setSearch)} placeholder="Cari nama bahan, supplier…" label="Cari bahan" />
+        <div className="grid grid-cols-2 gap-3 border-b border-slate-200 p-4 md:grid-cols-[1fr_240px] dark:border-slate-800">
+          <SearchInput value={search} onChange={resetTo(setSearch)} placeholder="Cari nama bahan, supplier…" label="Cari bahan" className="col-span-2 md:col-span-1" />
+          <MobileSortSelect sort={sort} onChange={setSort} options={MOBILE_SORT_OPTIONS} />
           <select className="form-control" value={categoryFilter} onChange={(event) => resetTo(setCategoryFilter)(event.target.value)} aria-label="Filter kategori bahan">
             <option value="all">Semua kategori</option>
             {categories.map((category) => (
@@ -314,7 +334,45 @@ export default function Ingredients() {
           <EmptyState compact title="Tidak ada bahan yang cocok" description="Ubah kata kunci atau filter kategori." />
         ) : (
           <>
-            <TableContainer label="Tabel bahan baku">
+            <MobileCardList label="Daftar bahan baku">
+              {pagination.pageItems.map((row) => {
+                const { ingredient, categoryName, unitPrice, usage } = row;
+                const unit = getUnitShortLabel(ingredient.unit);
+                return (
+                  <MobileCard
+                    key={ingredient.id}
+                    title={ingredient.name}
+                    aside={formatRupiah(ingredient.purchasePrice)}
+                    subtitle={[categoryName, ingredient.supplier].filter(Boolean).join(' · ')}
+                    badges={
+                      ingredient.isSample || usage.products > 0 ? (
+                        <>
+                          <UsageBadge usage={usage} />
+                          {ingredient.isSample && <Badge tone="violet">Contoh</Badge>}
+                        </>
+                      ) : null
+                    }
+                    facts={[
+                      { label: 'Isi kemasan', value: `${formatNumber(ingredient.packageSize)} ${unit}` },
+                      { label: 'Harga per satuan', value: `${formatRupiah(unitPrice, { precise: true })} /${unit}` },
+                    ]}
+                    actions={
+                      <>
+                        <Button variant="ghost" size="icon" icon={Trash} onClick={() => handleDelete(row)} aria-label={`Hapus ${ingredient.name}`} className={DANGER_GHOST} />
+                        <Button variant="ghost" size="icon" icon={History} onClick={() => setHistoryId(ingredient.id)} aria-label={`Riwayat harga ${ingredient.name}`} />
+                        <Button variant="secondary" size="sm" icon={Pencil} onClick={() => setEditor({ ingredient, mode: 'full' })} className="h-9">
+                          Edit
+                        </Button>
+                        <Button variant="secondary" size="sm" icon={Tag} onClick={() => setEditor({ ingredient, mode: 'price' })} className="h-9">
+                          Update harga
+                        </Button>
+                      </>
+                    }
+                  />
+                );
+              })}
+            </MobileCardList>
+            <TableContainer label="Tabel bahan baku" className="hidden md:block">
               <table className="table-base min-w-[960px]">
                 <thead>
                   <tr>
@@ -338,7 +396,7 @@ export default function Ingredients() {
                     const { ingredient, categoryName, unitPrice, usage } = row;
                     return (
                       <tr key={ingredient.id}>
-                        <td className="max-w-64">
+                        <td className="max-w-64 min-w-48">
                           <span className="font-medium text-slate-900 dark:text-slate-100">{ingredient.name}</span>
                           {ingredient.isSample && (
                             <Badge tone="violet" className="ml-1.5">
@@ -357,13 +415,7 @@ export default function Ingredients() {
                           <span className="text-xs text-slate-500 dark:text-slate-400"> /{getUnitShortLabel(ingredient.unit)}</span>
                         </td>
                         <td className="whitespace-nowrap">
-                          {usage.products > 0 ? (
-                            <Badge tone={usage.outdated > 0 ? 'amber' : 'neutral'} title={usage.outdated > 0 ? `${usage.outdated} produk memakai harga lama` : undefined}>
-                              {usage.products} produk{usage.outdated > 0 ? ` · ${usage.outdated} lama` : ''}
-                            </Badge>
-                          ) : (
-                            <span className="text-xs text-slate-500 dark:text-slate-400">—</span>
-                          )}
+                          {usage.products > 0 ? <UsageBadge usage={usage} /> : <span className="text-xs text-slate-500 dark:text-slate-400">—</span>}
                         </td>
                         <td className="num whitespace-nowrap text-slate-600 dark:text-slate-400">{formatDate(ingredient.updatedAt, settings.dateFormat)}</td>
                         <td className="text-right whitespace-nowrap">
@@ -377,7 +429,7 @@ export default function Ingredients() {
                             onClick={() => handleDelete(row)}
                             aria-label={`Hapus ${ingredient.name}`}
                             title="Hapus"
-                            className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50"
+                            className={DANGER_GHOST}
                           />
                         </td>
                       </tr>

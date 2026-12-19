@@ -12,6 +12,7 @@ import { Badge, StatusBadge } from '../components/common/Badge.jsx';
 import { EmptyState } from '../components/common/Feedback.jsx';
 import { Pagination, SearchInput, SortableHeader, TableContainer } from '../components/common/Table.jsx';
 import { MarginValue, ProductThumb, ProfitValue } from '../components/common/DataDisplay.jsx';
+import { MobileCard, MobileCardList, MobileSortSelect } from '../components/common/MobileList.jsx';
 import { ProductDetailModal } from '../components/products/ProductDetailModal.jsx';
 import { MARGIN_FILTERS } from '../config/constants.js';
 import { formatRupiah } from '../utils/currency.js';
@@ -28,6 +29,46 @@ const ACCESSORS = {
   updatedAt: (item) => new Date(item.product.updatedAt).getTime(),
 };
 
+const MOBILE_SORT_OPTIONS = [
+  { key: 'updatedAt', direction: 'desc', label: 'Terakhir diperbarui' },
+  { key: 'name', direction: 'asc', label: 'Nama A–Z' },
+  { key: 'hpp', direction: 'desc', label: 'HPP tertinggi' },
+  { key: 'price', direction: 'desc', label: 'Harga jual tertinggi' },
+  { key: 'profit', direction: 'desc', label: 'Profit bersih tertinggi' },
+  { key: 'margin', direction: 'asc', label: 'Margin terendah' },
+  { key: 'margin', direction: 'desc', label: 'Margin tertinggi' },
+];
+
+const DANGER_GHOST = 'text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50';
+
+/** Tombol aksi produk: ikon kecil di tabel, tombol berlabel + ikon besar di kartu mobile. */
+function ProductActions({ product, onDetail, onEdit, onSimulate, onDuplicate, onDelete, mobile = false }) {
+  if (mobile) {
+    return (
+      <>
+        <Button variant="ghost" size="icon" icon={Eye} onClick={onDetail} aria-label={`Detail ${product.name}`} />
+        <Button variant="ghost" size="icon" icon={Copy} onClick={onDuplicate} aria-label={`Duplikasi ${product.name}`} />
+        <Button variant="ghost" size="icon" icon={Trash} onClick={onDelete} aria-label={`Hapus ${product.name}`} className={DANGER_GHOST} />
+        <Button variant="secondary" size="sm" icon={Scale} onClick={onSimulate} className="h-9">
+          Simulasi
+        </Button>
+        <Button variant="secondary" size="sm" icon={Pencil} onClick={onEdit} className="h-9">
+          Edit
+        </Button>
+      </>
+    );
+  }
+  return (
+    <>
+      <Button variant="ghost" size="icon-sm" icon={Eye} onClick={onDetail} aria-label={`Detail ${product.name}`} title="Detail & riwayat harga" />
+      <Button variant="ghost" size="icon-sm" icon={Pencil} onClick={onEdit} aria-label={`Edit ${product.name}`} title="Edit di kalkulator" />
+      <Button variant="ghost" size="icon-sm" icon={Scale} onClick={onSimulate} aria-label={`Simulasi harga ${product.name}`} title="Simulasi harga" />
+      <Button variant="ghost" size="icon-sm" icon={Copy} onClick={onDuplicate} aria-label={`Duplikasi ${product.name}`} title="Duplikasi" />
+      <Button variant="ghost" size="icon-sm" icon={Trash} onClick={onDelete} aria-label={`Hapus ${product.name}`} title="Hapus" className={DANGER_GHOST} />
+    </>
+  );
+}
+
 export default function Products() {
   useDocumentTitle('Data Produk');
   const { enrichedProducts, lookups, settings, actions } = useAppData();
@@ -37,7 +78,7 @@ export default function Products() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [marginFilter, setMarginFilter] = useState('all');
-  const [sort, toggleSort] = useSort({ key: 'updatedAt', direction: 'desc' });
+  const [sort, toggleSort, setSort] = useSort({ key: 'updatedAt', direction: 'desc' });
   const [detailId, setDetailId] = useState(null);
   const productCategories = lookups.categoriesOf('product');
 
@@ -79,6 +120,14 @@ export default function Products() {
   };
 
   const hasFilter = search || categoryFilter !== 'all' || marginFilter !== 'all';
+  const actionHandlers = (product) => ({
+    product,
+    onDetail: () => setDetailId(product.id),
+    onEdit: () => navigate(`/kalkulator/${product.id}`),
+    onSimulate: () => navigate(`/simulasi?produk=${product.id}`),
+    onDuplicate: () => handleDuplicate(product),
+    onDelete: () => handleDelete(product),
+  });
 
   return (
     <div>
@@ -93,8 +142,8 @@ export default function Products() {
       />
 
       <div className="card">
-        <div className="grid gap-3 border-b border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_220px_220px] dark:border-slate-800">
-          <SearchInput value={search} onChange={resetTo(setSearch)} placeholder="Cari nama, SKU, kategori…" label="Cari produk" className="sm:col-span-2 lg:col-span-1" />
+        <div className="grid grid-cols-2 gap-3 border-b border-slate-200 p-4 lg:grid-cols-[1fr_220px_220px] dark:border-slate-800">
+          <SearchInput value={search} onChange={resetTo(setSearch)} placeholder="Cari nama, SKU, kategori…" label="Cari produk" className="col-span-2 lg:col-span-1" />
           <select className="form-control" value={categoryFilter} onChange={(event) => resetTo(setCategoryFilter)(event.target.value)} aria-label="Filter kategori">
             <option value="all">Semua kategori</option>
             {productCategories.map((category) => (
@@ -110,6 +159,7 @@ export default function Products() {
               </option>
             ))}
           </select>
+          <MobileSortSelect sort={sort} onChange={setSort} options={MOBILE_SORT_OPTIONS} className="col-span-2" />
         </div>
 
         {enrichedProducts.length === 0 ? (
@@ -146,7 +196,34 @@ export default function Products() {
           />
         ) : (
           <>
-            <TableContainer label="Tabel produk">
+            <MobileCardList label="Daftar produk">
+              {pagination.pageItems.map(({ product, metrics, categoryName }) => (
+                <MobileCard
+                  key={product.id}
+                  leading={<ProductThumb product={product} />}
+                  title={
+                    <button type="button" onClick={() => setDetailId(product.id)} className="text-left hover:text-blue-700 dark:hover:text-blue-300">
+                      {product.name}
+                    </button>
+                  }
+                  subtitle={[product.sku, categoryName].filter(Boolean).join(' · ')}
+                  badges={
+                    <>
+                      <StatusBadge status={metrics.status} />
+                      {product.isSample && <Badge tone="violet">Contoh</Badge>}
+                    </>
+                  }
+                  facts={[
+                    { label: 'HPP / unit', value: formatRupiah(metrics.hppPerUnit, { precise: true }) },
+                    { label: 'Harga jual', value: formatRupiah(metrics.sellingPrice) },
+                    { label: 'Profit bersih / unit', value: <ProfitValue value={metrics.netProfitPerUnit} /> },
+                    { label: 'Margin bersih', value: <MarginValue value={metrics.netMarginPct} threshold={settings.lowMarginThreshold} /> },
+                  ]}
+                  actions={<ProductActions {...actionHandlers(product)} mobile />}
+                />
+              ))}
+            </MobileCardList>
+            <TableContainer label="Tabel produk" className="hidden md:block">
               <table className="table-base min-w-[1100px]">
                 <thead>
                   <tr>
@@ -173,7 +250,7 @@ export default function Products() {
                       <td>
                         <ProductThumb product={product} size="sm" />
                       </td>
-                      <td className="max-w-64">
+                      <td className="max-w-64 min-w-48">
                         <button type="button" onClick={() => setDetailId(product.id)} className="text-left font-medium text-slate-900 hover:text-blue-700 hover:underline dark:text-slate-100 dark:hover:text-blue-300">
                           {product.name}
                         </button>
@@ -198,19 +275,7 @@ export default function Products() {
                         <StatusBadge status={metrics.status} />
                       </td>
                       <td className="text-right whitespace-nowrap">
-                        <Button variant="ghost" size="icon-sm" icon={Eye} onClick={() => setDetailId(product.id)} aria-label={`Detail ${product.name}`} title="Detail & riwayat harga" />
-                        <Button variant="ghost" size="icon-sm" icon={Pencil} onClick={() => navigate(`/kalkulator/${product.id}`)} aria-label={`Edit ${product.name}`} title="Edit di kalkulator" />
-                        <Button variant="ghost" size="icon-sm" icon={Scale} onClick={() => navigate(`/simulasi?produk=${product.id}`)} aria-label={`Simulasi harga ${product.name}`} title="Simulasi harga" />
-                        <Button variant="ghost" size="icon-sm" icon={Copy} onClick={() => handleDuplicate(product)} aria-label={`Duplikasi ${product.name}`} title="Duplikasi" />
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          icon={Trash}
-                          onClick={() => handleDelete(product)}
-                          aria-label={`Hapus ${product.name}`}
-                          title="Hapus"
-                          className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50"
-                        />
+                        <ProductActions {...actionHandlers(product)} />
                       </td>
                     </tr>
                   ))}

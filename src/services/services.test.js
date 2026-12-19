@@ -17,6 +17,8 @@ import {
   summarizeEstimates,
 } from './analyticsService.js';
 import { getPeriodRange } from '../utils/date.js';
+import { validateProduct } from '../utils/validation.js';
+import { createSteamWashTemplate } from '../data/templates/steamWashTemplate.js';
 
 const NOW = new Date(2026, 11, 19, 10, 0, 0);
 const seed = () => normalizeAllData(createSeedData(NOW));
@@ -251,5 +253,44 @@ describe('produk chemical & arus kas', () => {
     const report = buildReport('cashflow', data, { range: getPeriodRange('month', {}, NOW) });
     expect(report.rows.length).toBeGreaterThan(0);
     expect(report.rows.every((row) => row.date.startsWith('2026-12'))).toBe(true);
+  });
+});
+
+describe('template cuci steam motor (sesuai catatan pemilik)', () => {
+  const template = createSteamWashTemplate(NOW);
+  const bySku = (sku) => template.products.find((product) => product.sku === sku);
+  const metricsOf = (sku) => computeProductMetrics(bySku(sku));
+
+  it('berisi 11 paket, 6 chemical, bukan data contoh, dan semua valid', () => {
+    expect(template.products).toHaveLength(11);
+    expect(template.ingredients).toHaveLength(6);
+    const categoryIds = new Set(template.categories.map((category) => category.id));
+    template.products.forEach((product) => {
+      expect(product.isSample).toBe(false);
+      expect(categoryIds.has(product.categoryId)).toBe(true);
+      expect(validateProduct(product, { existingProducts: template.products })).toEqual({ isValid: true, errors: {} });
+      expect(computeProductMetrics(product).production.isValid).toBe(true);
+    });
+  });
+
+  it('coating 1 set Rp 401.000 ÷ 100 motor = Rp 4.010 (1×) dan Rp 8.020 (2×)', () => {
+    const coatingCost = (sku) => metricsOf(sku).production.materials.total - 1475;
+    expect(coatingCost('PR1-S')).toBeCloseTo(4010, 6);
+    expect(coatingCost('PR2-S')).toBeCloseTo(8020, 6);
+  });
+
+  it('HPP all-in: reguler 14.533, premium 1× 23.543, premium 2× 27.553', () => {
+    ['REG-S', 'REG-M', 'REG-L'].forEach((sku) => expect(metricsOf(sku).hppPerUnit).toBeCloseTo(14533, 6));
+    ['PR1-S', 'PR1-M', 'PR1-L45', 'PR1-L50'].forEach((sku) => expect(metricsOf(sku).hppPerUnit).toBeCloseTo(23543, 6));
+    ['PR2-S', 'PR2-M', 'PR2-L45', 'PR2-L50'].forEach((sku) => expect(metricsOf(sku).hppPerUnit).toBeCloseTo(27553, 6));
+  });
+
+  it('untung bersih per motor = harga jual − HPP (Reguler-M 10.467, bukan 10.647)', () => {
+    const expected = {
+      'REG-S': 5467, 'REG-M': 10467, 'REG-L': 15467,
+      'PR1-S': 11457, 'PR1-M': 16457, 'PR1-L45': 21457, 'PR1-L50': 26457,
+      'PR2-S': 7447, 'PR2-M': 12447, 'PR2-L45': 17447, 'PR2-L50': 22447,
+    };
+    Object.entries(expected).forEach(([sku, profit]) => expect(metricsOf(sku).netProfitPerUnit).toBeCloseTo(profit, 6));
   });
 });

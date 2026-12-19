@@ -99,6 +99,24 @@ export function ChartTooltip({ active, payload, label, formatter, labelFormatter
   );
 }
 
+/** Lebar sumbu kategori (px) untuk grafik batang horizontal; muat ±21 huruf pada font 11px. */
+export const CATEGORY_AXIS_WIDTH = 140;
+
+/**
+ * Label sumbu kategori satu baris (tanpa pindah baris otomatis Recharts) dengan elipsis.
+ * Nama lengkap tetap tersedia lewat <title> (tooltip browser) dan tampilan tabel.
+ */
+export function CategoryTick({ x, y, payload, fill, maxChars = 21 }) {
+  const label = String(payload?.value ?? '');
+  const text = label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label;
+  return (
+    <text x={x} y={y} dy={4} textAnchor="end" fill={fill} fontSize={11}>
+      <title>{label}</title>
+      {text}
+    </text>
+  );
+}
+
 /** Legenda sederhana (warna + label teks). */
 export function ChartLegend({ items }) {
   return (
