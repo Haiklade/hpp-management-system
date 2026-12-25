@@ -159,7 +159,7 @@ function AccountManager() {
   );
 }
 
-/** Pengaturan → Keamanan & login. Isi menyesuaikan peran akun yang sedang masuk. */
+/** Keamanan & login: dipakai di Pengaturan (pengguna) dan Panel Admin; isi menyesuaikan peran akun yang masuk. */
 export function SecurityCard() {
   const { account, isAdmin, logo, setLogo, lock } = useLock();
   const toast = useToast();

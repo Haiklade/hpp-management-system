@@ -34,7 +34,7 @@ Semua data tersimpan di **browser (localStorage)**, tanpa server. Aplikasi dikun
 | **Pemasukan & Pengeluaran** | Catat uang masuk/keluar (gaji karyawan, listrik, wifi, belanja bahan, penjualan grosir…), isi cepat, **catat biaya rutin bulanan sekali klik**, saldo periode, grafik 6 bulan, pengeluaran terbesar per kategori. |
 | **Analisis Keuntungan** | Filter periode (hari ini, minggu, bulan, bulan lalu, tahun, rentang khusus). **Estimasi** (dari target) dan **Aktual** (dari transaksi) ditampilkan terpisah. Catat penjualan. |
 | **Laporan** | 7 laporan: HPP, bahan baku, biaya operasional, simulasi harga, margin, BEP, arus kas. Ekspor **CSV / Excel (XLSX) / JSON**, atau semua laporan sekaligus dalam 1 workbook. |
-| **Backup & Restore** | Unduh backup JSON, restore dengan validasi (ganti semua / gabungkan), **pasang template usaha Cuci Steam Motor**, hapus data contoh, muat data contoh, reset total (ketik `RESET`). |
+| **Backup & Restore** | Unduh backup JSON, restore dengan validasi (ganti semua / gabungkan), hapus data contoh, muat data contoh, reset total (ketik `RESET`). |
 | **Pengaturan** | Nama usaha, format tanggal, tema terang/gelap/sistem, default margin/markup/pembulatan/marketplace/satuan, ambang margin tipis, kelola kategori (produk, bahan, biaya, pemasukan, pengeluaran). |
 
 Lainnya: mode gelap, responsif (sidebar di desktop, bottom navigation di HP; di HP tabel berubah menjadi daftar kartu dan ringkasan HPP kalkulator menempel di bawah layar), tooltip istilah keuangan, konfirmasi sebelum hapus, toast notifikasi, skeleton loading, tampilan tabel untuk setiap grafik (aksesibilitas).
@@ -197,7 +197,7 @@ HPP **tidak** dikurangkan lagi pada arus kas karena pembelian bahan sudah dicata
 | Overhead (bila diaktifkan) | listrik + penyusutan Rp 5.000 / batch | HPP jadi **Rp 10.793** |
 
 ### Template: Cuci Steam Motor
-Dipasang dari *Dashboard* atau *Backup & Restore → Pasang template cuci steam* (11 paket, 6 chemical, 2 kategori). Hitungan per 1 motor:
+Dipasang admin dari *Panel Admin → Template usaha: Cuci Steam Motor* (11 paket, 6 chemical, 2 kategori); paketnya dipakai lewat akun pengguna. Hitungan per 1 motor:
 
 | Komponen | Reguler | Premium 1× | Premium 2× |
 | --- | ---: | ---: | ---: |
@@ -224,11 +224,11 @@ Angka sabun Rp 1.475, biaya tetap Rp 13.058, dan asumsi 1 set coating = 100 moto
 
 - Saat pertama dibuka, aplikasi meminta **membuat akun admin** (ID + password minimal 8 karakter, logo opsional). Setelah itu setiap kali tab/browser dibuka harus login. Tombol 🔒 di header mengunci aplikasi.
 - **Peran:** layar login punya tab *Pengguna* / *Admin*; akun hanya bisa masuk lewat tab perannya. *Admin* hanya melihat **Panel Admin** (kelola akun, logo login, template data) dan **Backup & data** (backup, pulihkan, data contoh, reset), tanpa halaman usaha. *Pengguna* (password minimal 5 karakter) memakai halaman usaha (HPP, produk, kas, laporan, pengaturan) dan hanya bisa membuat backup.
-- Akun pengguna dibuat admin dari menu, **tidak pernah ditulis di kode** (repo publik).
+- Akun pengguna dibuat admin dari *Panel Admin → Kelola akun*, **tidak pernah ditulis di kode** (repo publik).
 - Password tidak pernah ditulis di kode. Yang disimpan hanya hash **PBKDF2-SHA256 (600.000 iterasi) + salt acak** di `localStorage` key `hpp-lock:v1`, di luar prefix `hpp:` sehingga tidak ikut backup JSON dan tidak terhapus oleh "Reset semua data".
 - 5× salah → dikunci 30 detik, berlipat sampai maks. 15 menit.
 - **Lupa password** → satu-satunya jalan adalah menghapus semua data di perangkat (ketik `RESET`), lalu restore dari backup.
-- Ganti password dan logo login: *Pengaturan → Keamanan & login*.
+- Pengguna mengganti password sendiri di *Pengaturan → Keamanan & login*. Admin mengganti password, logo login, dan mengelola akun di *Panel Admin*.
 - Batasan: ini kunci tingkat perangkat untuk aplikasi statis, **bukan** keamanan server. Peran admin/pengguna hanya membatasi tampilan menu; orang yang menguasai perangkat dan paham DevTools tetap bisa membaca/mengubah data dan kunci di localStorage. Fitur superadmin yang memantau banyak pengguna membutuhkan backend (rencana tahap berikutnya).
 
 ## Penyimpanan data

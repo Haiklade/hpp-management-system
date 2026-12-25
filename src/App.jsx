@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, useMemo, useRef } from 'react';
 import { createHashRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { ConfirmProvider } from './context/ConfirmContext.jsx';
@@ -27,7 +27,7 @@ const AdminPanel = lazy(() => import('./pages/AdminPanel.jsx'));
  * Hash router (#/produk) dipilih agar aplikasi bisa di-hosting di hosting statis
  * mana pun (GitHub Pages, Netlify, Vercel, Cloudflare Pages) tanpa konfigurasi rewrite server.
  */
-const userRouter = createHashRouter([
+const userRoutes = [
   {
     path: '/',
     element: <AppLayout />,
@@ -47,10 +47,10 @@ const userRouter = createHashRouter([
       { path: '*', element: <NotFound /> },
     ],
   },
-]);
+];
 
 /** Admin hanya punya panel akun & backup; alamat halaman usaha dialihkan ke panel. */
-const adminRouter = createHashRouter([
+const adminRoutes = [
   {
     path: '/',
     element: <AdminLayout />,
@@ -60,11 +60,19 @@ const adminRouter = createHashRouter([
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
-]);
+];
 
+/** Router dibuat ulang saat peran berganti (dan yang lama di-dispose) agar tidak ada dua router mendengarkan URL. */
 function RoleRouter() {
   const { isAdmin } = useLock();
-  return <RouterProvider key={isAdmin ? 'admin' : 'user'} router={isAdmin ? adminRouter : userRouter} />;
+  const previous = useRef(null);
+  // Dispose di sini, bukan di cleanup useEffect: StrictMode menjalankan cleanup dua kali dan akan mematikan router yang masih dipakai.
+  const router = useMemo(() => {
+    previous.current?.dispose();
+    previous.current = createHashRouter(isAdmin ? adminRoutes : userRoutes);
+    return previous.current;
+  }, [isAdmin]);
+  return <RouterProvider router={router} />;
 }
 
 export default function App() {
