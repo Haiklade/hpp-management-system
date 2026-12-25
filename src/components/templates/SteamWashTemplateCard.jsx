@@ -4,6 +4,7 @@ import { CircleCheck, Droplets } from 'lucide-react';
 import { useAppData } from '../../context/AppDataContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
+import { useLock } from '../../context/LockContext.jsx';
 import { Card, CardBody, CardHeader } from '../common/Card.jsx';
 import { Button } from '../common/Button.jsx';
 import { Badge } from '../common/Badge.jsx';
@@ -21,6 +22,7 @@ export function SteamWashTemplateCard({ hideWhenInstalled = false }) {
   const confirm = useConfirm();
   const navigate = useNavigate();
   const [removeSamples, setRemoveSamples] = useState(true);
+  const { isAdmin } = useLock();
 
   // ID template tetap, jadi cukup dibangun sekali untuk mengecek status terpasang.
   const templateIds = useMemo(() => createSteamWashTemplate().products.map((product) => product.id), []);
@@ -32,7 +34,8 @@ export function SteamWashTemplateCard({ hideWhenInstalled = false }) {
   );
   const willRemoveSamples = removeSamples && sampleTotal > 0;
 
-  if (hideWhenInstalled && installed) return null;
+  // Memasang template bisa menghapus data contoh → hanya admin.
+  if (!isAdmin || (hideWhenInstalled && installed)) return null;
 
   const handleApply = async () => {
     if (willRemoveSamples) {

@@ -110,7 +110,7 @@ function SetupForm() {
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Dibuat sekali di perangkat ini. Setelah itu aplikasi selalu meminta login.</p>
       </div>
       <TextInput label="ID admin" required value={form.username} onChange={(username) => update({ username })} error={errors.username} autoComplete="username" autoCapitalize="none" spellCheck={false} inputClassName="max-sm:text-base" />
-      <PasswordInput label="Password" value={form.password} onChange={(password) => update({ password })} error={errors.password} hint={`Minimal ${LOCK_POLICY.minPasswordLength} karakter.`} autoComplete="new-password" />
+      <PasswordInput label="Password" value={form.password} onChange={(password) => update({ password })} error={errors.password} hint={`Minimal ${LOCK_POLICY.minPasswordLength.admin} karakter.`} autoComplete="new-password" />
       <PasswordInput label="Ulangi password" value={form.confirm} onChange={(confirm) => update({ confirm })} error={errors.confirm} autoComplete="new-password" />
       <div>
         <p className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-300">Logo halaman login (opsional)</p>
@@ -156,7 +156,7 @@ function ForgotPassword({ onCancel }) {
 }
 
 function LoginForm() {
-  const { login, username: savedUsername } = useLock();
+  const { login } = useLock();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -194,13 +194,12 @@ function LoginForm() {
     <form onSubmit={submit} className="space-y-4" noValidate>
       <h1 className="sr-only">Masuk</h1>
       <TextInput
-        label="ID admin"
+        label="ID"
         value={username}
         onChange={setUsername}
         autoComplete="username"
         autoCapitalize="none"
         spellCheck={false}
-        autoFocus={!savedUsername}
         inputClassName="max-sm:text-base"
       />
       <PasswordInput label="Password" value={password} onChange={setPassword} autoComplete="current-password" required={false} />

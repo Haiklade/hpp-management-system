@@ -25,6 +25,7 @@ import { Alert } from '../components/common/Feedback.jsx';
 import { SegmentedControl } from '../components/common/FormControls.jsx';
 import { StatCard } from '../components/common/DataDisplay.jsx';
 import { SteamWashTemplateCard } from '../components/templates/SteamWashTemplateCard.jsx';
+import { AdminOnly } from '../context/LockContext.jsx';
 import { createBackup, countRecords, validateBackup } from '../services/backupService.js';
 import { buildFilename, downloadBlob } from '../services/exportService.js';
 import { COLLECTION_LABELS, MAX_BACKUP_FILE_BYTES } from '../config/constants.js';
@@ -200,6 +201,7 @@ export default function BackupRestore() {
           </CardBody>
         </Card>
 
+        <AdminOnly>
         <Card>
           <CardHeader title="Pulihkan dari backup" description="File divalidasi dulu; data lama tidak berubah sebelum Anda konfirmasi." icon={Upload} />
           <CardBody className="space-y-4">
@@ -268,8 +270,11 @@ export default function BackupRestore() {
             )}
           </CardBody>
         </Card>
+        </AdminOnly>
       </div>
 
+      {/* Pulihkan, template, data contoh, dan reset bisa mengubah/menghapus semua data → khusus admin. */}
+      <AdminOnly>
       <SteamWashTemplateCard />
 
       <div className="grid gap-4 xl:grid-cols-2">
@@ -307,6 +312,7 @@ export default function BackupRestore() {
           </CardBody>
         </Card>
       </div>
+      </AdminOnly>
 
       <Alert tone="info" icon={Info} title="Tentang penyimpanan">
         Aplikasi ini menyimpan data di <strong>localStorage</strong> browser (±5 MB per situs). Data tidak dikirim ke server mana pun. Data di laptop dan HP terpisah — gunakan

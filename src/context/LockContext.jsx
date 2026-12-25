@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { createLockStore } from '../services/authService.js';
+import { createLockStore, ROLES } from '../services/authService.js';
 
 const LockContext = createContext(null);
 
@@ -9,7 +9,7 @@ const LockContext = createContext(null);
  */
 export function LockProvider({ children }) {
   const store = useMemo(() => createLockStore(), []);
-  const snapshot = useCallback(() => ({ record: store.read(), unlocked: store.isUnlocked() }), [store]);
+  const snapshot = useCallback(() => ({ record: store.read(), account: store.current(), accounts: store.listAccounts() }), [store]);
   const [state, setState] = useState(snapshot);
   const refresh = useCallback(() => setState(snapshot()), [snapshot]);
 
@@ -22,16 +22,18 @@ export function LockProvider({ children }) {
         return result;
       };
     return {
-      status: !state.record ? 'setup' : state.unlocked ? 'unlocked' : 'locked',
-      username: state.record?.username ?? '',
+      status: !state.record ? 'setup' : state.account ? 'unlocked' : 'locked',
+      account: state.account,
+      isAdmin: state.account?.role === ROLES.ADMIN,
+      accounts: state.accounts,
       logo: state.record?.logo ?? null,
       setup: withRefresh(store.setup),
       login: withRefresh(store.login),
       changePassword: withRefresh(store.changePassword),
-      setLogo: (logo) => {
-        store.setLogo(logo);
-        refresh();
-      },
+      addUser: withRefresh(store.addUser),
+      resetUserPassword: withRefresh(store.resetUserPassword),
+      removeUser: withRefresh(store.removeUser),
+      setLogo: withRefresh(store.setLogo),
       lock: () => {
         store.logout();
         refresh();
@@ -46,4 +48,9 @@ export function useLock() {
   const context = useContext(LockContext);
   if (!context) throw new Error('useLock harus dipakai di dalam LockProvider.');
   return context;
+}
+
+/** Bungkus bagian yang hanya boleh dilihat admin. Pengguna biasa tidak melihat apa pun. */
+export function AdminOnly({ children }) {
+  return useLock().isAdmin ? children : null;
 }
