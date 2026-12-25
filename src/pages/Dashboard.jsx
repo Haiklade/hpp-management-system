@@ -29,7 +29,6 @@ import { Alert, EmptyState } from '../components/common/Feedback.jsx';
 import { StatusBadge } from '../components/common/Badge.jsx';
 import { MarginValue, ProductThumb, ProfitValue, StatCard } from '../components/common/DataDisplay.jsx';
 import { CATEGORY_AXIS_WIDTH, CategoryTick, ChartCard, ChartLegend, ChartTooltip } from '../components/charts/ChartCard.jsx';
-import { SteamWashTemplateCard } from '../components/templates/SteamWashTemplateCard.jsx';
 import { STATUS_COLOR_KEY, useChartTheme } from '../components/charts/chartTheme.js';
 import { buildCostComposition, buildDashboardStats, buildProfitTrend, summarizeCashflow } from '../services/analyticsService.js';
 import { PROFIT_STATUS_LABELS } from '../config/constants.js';
@@ -107,7 +106,6 @@ export default function Dashboard() {
     return (
       <div className="space-y-6">
         <PageHeader title="Dashboard" description={`Ringkasan bisnis ${settings.businessName}.`} />
-        <SteamWashTemplateCard hideWhenInstalled />
         <WelcomeState />
       </div>
     );
@@ -130,7 +128,6 @@ export default function Dashboard() {
         }
       />
 
-      <SteamWashTemplateCard hideWhenInstalled />
 
       {lossProducts.length > 0 && (
         <Alert

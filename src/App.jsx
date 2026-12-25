@@ -1,10 +1,11 @@
 import { lazy } from 'react';
-import { createHashRouter, RouterProvider } from 'react-router-dom';
+import { createHashRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { ConfirmProvider } from './context/ConfirmContext.jsx';
 import { AppDataProvider } from './context/AppDataContext.jsx';
 import { AppLayout } from './components/layout/AppLayout.jsx';
-import { LockProvider } from './context/LockContext.jsx';
+import { AdminLayout } from './components/layout/AdminLayout.jsx';
+import { LockProvider, useLock } from './context/LockContext.jsx';
 import { AppLockGate } from './components/auth/AppLock.jsx';
 
 // Halaman dimuat secara lazy (code splitting) agar pemuatan awal tetap ringan.
@@ -20,12 +21,13 @@ const Reports = lazy(() => import('./pages/Reports.jsx'));
 const BackupRestore = lazy(() => import('./pages/BackupRestore.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel.jsx'));
 
 /**
  * Hash router (#/produk) dipilih agar aplikasi bisa di-hosting di hosting statis
  * mana pun (GitHub Pages, Netlify, Vercel, Cloudflare Pages) tanpa konfigurasi rewrite server.
  */
-const router = createHashRouter([
+const userRouter = createHashRouter([
   {
     path: '/',
     element: <AppLayout />,
@@ -47,6 +49,24 @@ const router = createHashRouter([
   },
 ]);
 
+/** Admin hanya punya panel akun & backup; alamat halaman usaha dialihkan ke panel. */
+const adminRouter = createHashRouter([
+  {
+    path: '/',
+    element: <AdminLayout />,
+    children: [
+      { index: true, element: <AdminPanel /> },
+      { path: 'backup', element: <BackupRestore /> },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+]);
+
+function RoleRouter() {
+  const { isAdmin } = useLock();
+  return <RouterProvider key={isAdmin ? 'admin' : 'user'} router={isAdmin ? adminRouter : userRouter} />;
+}
+
 export default function App() {
   return (
     <ToastProvider>
@@ -54,7 +74,7 @@ export default function App() {
         <AppDataProvider>
           <LockProvider>
             <AppLockGate>
-              <RouterProvider router={router} />
+              <RoleRouter />
             </AppLockGate>
           </LockProvider>
         </AppDataProvider>

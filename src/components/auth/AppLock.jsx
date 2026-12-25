@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, ImagePlus, KeyRound, LockKeyhole, LogIn, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
+import { Eye, EyeOff, ImagePlus, KeyRound, LockKeyhole, LogIn, ShieldCheck, Trash2, TriangleAlert, UserRound } from 'lucide-react';
 import { useLock } from '../../context/LockContext.jsx';
 import { useAppData } from '../../context/AppDataContext.jsx';
 import { Button } from '../common/Button.jsx';
-import { Field, TextInput } from '../common/FormControls.jsx';
+import { Field, SegmentedControl, TextInput } from '../common/FormControls.jsx';
 import { Alert } from '../common/Feedback.jsx';
 import { compressImageFile } from '../../utils/image.js';
-import { LOCK_POLICY, resetDevice } from '../../services/authService.js';
+import { LOCK_POLICY, resetDevice, ROLES } from '../../services/authService.js';
 
 /** Input password dengan tombol tampil/sembunyi (paste tidak diblokir). */
 export function PasswordInput({ label, value, onChange, error, hint, autoComplete, autoFocus, required = true }) {
@@ -164,6 +164,7 @@ function LoginForm() {
   const [blockedUntil, setBlockedUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [forgot, setForgot] = useState(false);
+  const [role, setRole] = useState(ROLES.USER);
   const waitSeconds = Math.max(0, Math.ceil((blockedUntil - now) / 1000));
 
   useEffect(() => {
@@ -179,7 +180,7 @@ function LoginForm() {
       return;
     }
     setBusy(true);
-    const result = await login(username, password).catch((problem) => ({ ok: false, error: problem.message }));
+    const result = await login(username, password, role).catch((problem) => ({ ok: false, error: problem.message }));
     setBusy(false);
     if (result.ok) return;
     setPassword('');
@@ -193,8 +194,21 @@ function LoginForm() {
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <h1 className="sr-only">Masuk</h1>
+      <SegmentedControl
+        label="Masuk sebagai"
+        value={role}
+        onChange={(next) => {
+          setRole(next);
+          setError('');
+        }}
+        className="w-full [&>*]:flex-1"
+        options={[
+          { value: ROLES.USER, label: 'Pengguna', icon: UserRound },
+          { value: ROLES.ADMIN, label: 'Admin', icon: ShieldCheck },
+        ]}
+      />
       <TextInput
-        label="ID"
+        label={role === ROLES.ADMIN ? 'ID admin' : 'ID pengguna'}
         value={username}
         onChange={setUsername}
         autoComplete="username"

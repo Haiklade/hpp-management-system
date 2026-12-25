@@ -24,7 +24,6 @@ import { Button } from '../components/common/Button.jsx';
 import { Alert } from '../components/common/Feedback.jsx';
 import { SegmentedControl } from '../components/common/FormControls.jsx';
 import { StatCard } from '../components/common/DataDisplay.jsx';
-import { SteamWashTemplateCard } from '../components/templates/SteamWashTemplateCard.jsx';
 import { AdminOnly } from '../context/LockContext.jsx';
 import { createBackup, countRecords, validateBackup } from '../services/backupService.js';
 import { buildFilename, downloadBlob } from '../services/exportService.js';
@@ -273,10 +272,8 @@ export default function BackupRestore() {
         </AdminOnly>
       </div>
 
-      {/* Pulihkan, template, data contoh, dan reset bisa mengubah/menghapus semua data → khusus admin. */}
+      {/* Pulihkan, data contoh, dan reset bisa mengubah/menghapus semua data → khusus admin. */}
       <AdminOnly>
-      <SteamWashTemplateCard />
-
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader title="Data contoh" description="Data demo bertanda “Contoh” untuk mencoba aplikasi." icon={FlaskConical} />

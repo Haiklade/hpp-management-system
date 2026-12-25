@@ -74,6 +74,17 @@ describe('akun admin & pengguna', () => {
     expect(store.current().hash).toBeUndefined();
   });
 
+  it('tab peran: pengguna tidak bisa masuk lewat tab Admin, admin tidak lewat tab Pengguna', async () => {
+    const { store } = await withUser();
+    store.logout();
+    expect(await store.login('kasir-uji', '24680', 'admin')).toMatchObject({ ok: false, error: 'ID atau password salah.' });
+    expect((await store.login('admin-uji', 'rahasia123', 'user')).ok).toBe(false);
+    expect(store.isUnlocked()).toBe(false);
+    expect((await store.login('kasir-uji', '24680', 'user')).ok).toBe(true);
+    store.logout();
+    expect((await store.login('admin-uji', 'rahasia123', 'admin')).ok).toBe(true);
+  });
+
   it('ID pengguna harus unik', async () => {
     const { store } = await withUser();
     const duplicate = await store.addUser({ username: 'kasir-uji', password: '99999', confirm: '99999' });

@@ -151,7 +151,8 @@ export function createLockStore({ local = globalThis.localStorage, session = glo
       return { ok: true };
     },
 
-    async login(username, password) {
+    /** role (opsional): tab yang dipilih di layar login; akun dengan peran lain ditolak. */
+    async login(username, password, role) {
       const record = read();
       if (!record) return { ok: false, error: 'Belum ada akun di perangkat ini.' };
       const waitMs = (record.lockedUntil || 0) - now();
@@ -160,7 +161,8 @@ export function createLockStore({ local = globalThis.localStorage, session = glo
       const account = record.accounts.find((item) => normalizeId(item.username) === normalizeId(username));
       // Hash tetap dihitung walau ID tidak ada, supaya waktu respons tidak membedakan keduanya.
       const passwordOk = await verifyPassword(password, account ?? record.accounts[0]);
-      if (account && passwordOk) {
+      // Peran salah dibalas pesan umum yang sama, supaya tab tidak membocorkan ID mana yang admin.
+      if (account && passwordOk && (!role || account.role === role)) {
         write({ ...record, failedAttempts: 0, lockedUntil: 0 });
         session.setItem(LOCK_POLICY.sessionKey, account.id);
         return { ok: true };

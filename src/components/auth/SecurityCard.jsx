@@ -118,7 +118,8 @@ function AccountManager() {
           <li key={account.id} className="px-3 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <UserRound className="size-4 text-slate-400" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 dark:text-slate-200">
+              {/* min-w-24: tanpa batas bawah, nama menyusut sampai 0 px di HP karena tombol aksi ikut satu baris. */}
+              <span className="min-w-24 flex-1 truncate text-sm font-medium text-slate-800 dark:text-slate-200">
                 {account.username}
                 {account.id === me?.id && <span className="font-normal text-slate-500 dark:text-slate-400"> (saya)</span>}
               </span>

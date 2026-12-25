@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { CircleCheck, Droplets } from 'lucide-react';
 import { useAppData } from '../../context/AppDataContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -13,14 +12,13 @@ import { formatRupiah } from '../../utils/currency.js';
 
 /**
  * Kartu "Template usaha: Cuci Steam Motor" — memasang paket & chemical dari catatan HPP pemilik.
- * hideWhenInstalled: dipakai di Dashboard agar kartu hilang setelah template terpasang.
+ * Hanya tampil untuk admin (di Panel Admin); paket yang dipasang dipakai lewat akun pengguna.
  */
-export function SteamWashTemplateCard({ hideWhenInstalled = false }) {
+export function SteamWashTemplateCard() {
   const appData = useAppData();
   const { products, settings, actions } = appData;
   const toast = useToast();
   const confirm = useConfirm();
-  const navigate = useNavigate();
   const [removeSamples, setRemoveSamples] = useState(true);
   const { isAdmin } = useLock();
 
@@ -35,7 +33,7 @@ export function SteamWashTemplateCard({ hideWhenInstalled = false }) {
   const willRemoveSamples = removeSamples && sampleTotal > 0;
 
   // Memasang template bisa menghapus data contoh → hanya admin.
-  if (!isAdmin || (hideWhenInstalled && installed)) return null;
+  if (!isAdmin) return null;
 
   const handleApply = async () => {
     if (willRemoveSamples) {
@@ -48,8 +46,7 @@ export function SteamWashTemplateCard({ hideWhenInstalled = false }) {
       if (!ok) return;
     }
     const result = actions.applyTemplate(createSteamWashTemplate(new Date(), settings), { removeSamples: willRemoveSamples, name: 'Cuci Steam Motor' });
-    toast.success(`Template Cuci Steam Motor terpasang: ${result.added.products} paket & ${result.added.ingredients} chemical ditambahkan.`);
-    navigate('/produk');
+    toast.success(`Template terpasang: ${result.added.products} paket & ${result.added.ingredients} chemical ditambahkan. Paket muncul saat masuk dengan akun pengguna.`);
   };
 
   return (
@@ -84,11 +81,6 @@ export function SteamWashTemplateCard({ hideWhenInstalled = false }) {
           <Button icon={installed ? CircleCheck : Droplets} onClick={handleApply} disabled={installed}>
             {installed ? 'Sudah terpasang' : installedCount > 0 ? 'Pasang paket yang belum ada' : 'Pasang template cuci steam'}
           </Button>
-          {installed && (
-            <Button variant="secondary" onClick={() => navigate('/produk')}>
-              Lihat paket
-            </Button>
-          )}
         </div>
       </CardBody>
     </Card>

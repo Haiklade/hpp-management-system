@@ -223,7 +223,7 @@ Angka sabun Rp 1.475, biaya tetap Rp 13.058, dan asumsi 1 set coating = 100 moto
 ## Login (kunci perangkat)
 
 - Saat pertama dibuka, aplikasi meminta **membuat akun admin** (ID + password minimal 8 karakter, logo opsional). Setelah itu setiap kali tab/browser dibuka harus login. Tombol 🔒 di header mengunci aplikasi.
-- **Peran:** *Admin* bisa semua fitur + *Pengaturan → Keamanan & login → Kelola akun* (tambah pengguna, reset password, hapus akun) dan logo login. *Pengguna* (password minimal 5 karakter) memakai aplikasi biasa; menu kelola akun, logo, pulihkan backup, template, data contoh, dan reset data tidak ditampilkan.
+- **Peran:** layar login punya tab *Pengguna* / *Admin*; akun hanya bisa masuk lewat tab perannya. *Admin* hanya melihat **Panel Admin** (kelola akun, logo login, template data) dan **Backup & data** (backup, pulihkan, data contoh, reset), tanpa halaman usaha. *Pengguna* (password minimal 5 karakter) memakai halaman usaha (HPP, produk, kas, laporan, pengaturan) dan hanya bisa membuat backup.
 - Akun pengguna dibuat admin dari menu, **tidak pernah ditulis di kode** (repo publik).
 - Password tidak pernah ditulis di kode. Yang disimpan hanya hash **PBKDF2-SHA256 (600.000 iterasi) + salt acak** di `localStorage` key `hpp-lock:v1`, di luar prefix `hpp:` sehingga tidak ikut backup JSON dan tidak terhapus oleh "Reset semua data".
 - 5× salah → dikunci 30 detik, berlipat sampai maks. 15 menit.
@@ -265,7 +265,7 @@ Hasil terakhir (19 Des 2026):
 
 ```
 Test Files  4 passed (4)
-     Tests  119 passed (119)
+     Tests  120 passed (120)
 ```
 
 Cakupan: konversi satuan, format Rupiah & parsing angka Indonesia, validasi, semua rumus HPP/harga/marketplace/BEP/skenario, contoh perhitungan manual (termasuk sabun cuci mobil), template cuci steam motor (HPP & laba tiap paket sesuai catatan), data contoh, bootstrap tanpa seed ulang, JSON rusak, migrasi skema, backup/restore/merge, duplikasi produk & SKU, laporan, CSV (titik koma, koma desimal, anti CSV-injection), estimasi vs aktual, dan ringkasan arus kas.
