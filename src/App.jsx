@@ -4,6 +4,8 @@ import { ToastProvider } from './context/ToastContext.jsx';
 import { ConfirmProvider } from './context/ConfirmContext.jsx';
 import { AppDataProvider } from './context/AppDataContext.jsx';
 import { AppLayout } from './components/layout/AppLayout.jsx';
+import { LockProvider } from './context/LockContext.jsx';
+import { AppLockGate } from './components/auth/AppLock.jsx';
 
 // Halaman dimuat secara lazy (code splitting) agar pemuatan awal tetap ringan.
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
@@ -50,7 +52,11 @@ export default function App() {
     <ToastProvider>
       <ConfirmProvider>
         <AppDataProvider>
-          <RouterProvider router={router} />
+          <LockProvider>
+            <AppLockGate>
+              <RouterProvider router={router} />
+            </AppLockGate>
+          </LockProvider>
         </AppDataProvider>
       </ConfirmProvider>
     </ToastProvider>

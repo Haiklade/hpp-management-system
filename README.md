@@ -220,6 +220,15 @@ Angka sabun Rp 1.475, biaya tetap Rp 13.058, dan asumsi 1 set coating = 100 moto
 - Produk contoh yang diedit dianggap milik pengguna dan tidak ikut terhapus oleh “Hapus Semua Data Contoh”.
 - **Overhead nonaktif (bawaan)**: HPP hanya biaya variabel (bahan, kemasan, tenaga kerja). Biaya tetap dicatat di *Biaya Operasional* dan ditutup lewat BEP. Bila overhead diaktifkan, jangan masukkan biaya tetap yang sama di kedua tempat, supaya tidak dihitung dua kali. Memasang ulang template hanya menambah paket yang belum ada (ID tetap `tpl-steam-*`).
 
+## Login (kunci perangkat)
+
+- Saat pertama dibuka, aplikasi meminta **membuat akun admin** (ID + password minimal 8 karakter, logo opsional). Setelah itu setiap kali tab/browser dibuka harus login. Tombol 🔒 di header mengunci aplikasi.
+- Password tidak pernah ditulis di kode. Yang disimpan hanya hash **PBKDF2-SHA256 (600.000 iterasi) + salt acak** di `localStorage` key `hpp-lock:v1`, di luar prefix `hpp:` sehingga tidak ikut backup JSON dan tidak terhapus oleh "Reset semua data".
+- 5× salah → dikunci 30 detik, berlipat sampai maks. 15 menit.
+- **Lupa password** → satu-satunya jalan adalah menghapus semua data di perangkat (ketik `RESET`), lalu restore dari backup.
+- Ganti password dan logo login: *Pengaturan → Keamanan & login*.
+- Batasan: ini kunci tingkat perangkat untuk aplikasi statis, **bukan** keamanan server. Fitur superadmin yang memantau banyak pengguna membutuhkan backend (rencana tahap berikutnya).
+
 ## Penyimpanan data
 
 - Disimpan di **localStorage** browser dengan prefix `hpp:` (koleksi: `products`, `ingredients`, `fixedCosts`, `categories`, `transactions`, `cashEntries`, `settings`, `activityLogs`, `appMetadata`).

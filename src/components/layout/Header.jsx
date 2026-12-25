@@ -1,5 +1,6 @@
-import { Menu, Monitor, Moon, Plus, Sun } from 'lucide-react';
+import { LockKeyhole, Menu, Monitor, Moon, Plus, Sun } from 'lucide-react';
 import { useAppData } from '../../context/AppDataContext.jsx';
+import { useLock } from '../../context/LockContext.jsx';
 import { ButtonLink } from '../common/Button.jsx';
 import { BrandMark } from './Sidebar.jsx';
 import { formatDate } from '../../utils/date.js';
@@ -13,6 +14,7 @@ const THEME_META = {
 
 export function Header({ onOpenMenu }) {
   const { settings, actions } = useAppData();
+  const { lock } = useLock();
   const theme = THEME_META[settings.theme] || THEME_META.system;
   const ThemeIcon = theme.icon;
 
@@ -42,6 +44,15 @@ export function Header({ onOpenMenu }) {
           title={theme.label}
         >
           <ThemeIcon className="size-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={lock}
+          className="inline-flex size-10 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-50"
+          aria-label="Kunci aplikasi (keluar)"
+          title="Kunci aplikasi"
+        >
+          <LockKeyhole className="size-5" aria-hidden="true" />
         </button>
         {/* Dibungkus div: kelas "hidden" pada tombol kalah oleh "inline-flex" bawaan tombol. Di HP sudah ada tab Kalkulator di bawah. */}
         <div className="hidden sm:block">

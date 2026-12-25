@@ -9,6 +9,7 @@ import { Button } from '../components/common/Button.jsx';
 import { NumberInput, SegmentedControl, Select, TextInput, Toggle } from '../components/common/FormControls.jsx';
 import { Tabs } from '../components/common/Tabs.jsx';
 import { Badge } from '../components/common/Badge.jsx';
+import { SecurityCard } from '../components/auth/SecurityCard.jsx';
 import {
   CATEGORY_TYPE_LABELS,
   DATE_FORMATS,
@@ -320,6 +321,8 @@ export default function Settings() {
         <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
       </form>
 
+      {/* Di luar <form> pengaturan: form tidak boleh bersarang, dan password punya tombol simpan sendiri. */}
+      <SecurityCard />
       <CategoryManager />
     </div>
   );

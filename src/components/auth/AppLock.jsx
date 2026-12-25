@@ -1,0 +1,255 @@
+import { useEffect, useRef, useState } from 'react';
+import { Eye, EyeOff, ImagePlus, KeyRound, LockKeyhole, LogIn, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
+import { useLock } from '../../context/LockContext.jsx';
+import { useAppData } from '../../context/AppDataContext.jsx';
+import { Button } from '../common/Button.jsx';
+import { Field, TextInput } from '../common/FormControls.jsx';
+import { compressImageFile } from '../../utils/image.js';
+import { LOCK_POLICY, resetDevice } from '../../services/authService.js';
+
+/** Input password dengan tombol tampil/sembunyi (paste tidak diblokir). */
+export function PasswordInput({ label, value, onChange, error, hint, autoComplete, autoFocus, required = true }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <Field label={label} error={error} hint={hint} required={required}>
+      {({ id, describedBy, invalid }) => (
+        <div className="relative">
+          <input
+            id={id}
+            type={visible ? 'text' : 'password'}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            autoComplete={autoComplete}
+            autoFocus={autoFocus}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+            className="form-control pr-11 max-sm:text-base"
+          />
+          <button
+            type="button"
+            onClick={() => setVisible((current) => !current)}
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
+            aria-label={visible ? 'Sembunyikan password' : 'Tampilkan password'}
+            aria-pressed={visible}
+          >
+            {visible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+          </button>
+        </div>
+      )}
+    </Field>
+  );
+}
+
+/** Logo aplikasi: foto unggahan admin, atau tanda bawaan. */
+export function AppLogo({ logo, size = 'size-24' }) {
+  if (logo) return <img src={logo} alt="Logo aplikasi" className={`${size} rounded-full object-cover shadow-md ring-4 ring-white dark:ring-slate-800`} />;
+  return (
+    <span className={`flex ${size} items-center justify-center rounded-full bg-blue-600 text-white shadow-md ring-4 ring-white dark:bg-blue-500 dark:ring-slate-800`}>
+      <svg viewBox="0 0 32 32" className="size-1/2" fill="none" aria-hidden="true">
+        <path d="M9 22V10m0 6h7m0-6v12" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M20.5 22v-5.5M24.5 22V12" stroke="#6ee7b7" strokeWidth="2.6" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
+}
+
+/** Pilih/hapus logo. Gambar dikompres (maks 320px) karena disimpan di localStorage. */
+export function LogoPicker({ logo, onChange }) {
+  const inputRef = useRef(null);
+  const [error, setError] = useState('');
+  const handleFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      setError('');
+      onChange(await compressImageFile(file, { maxSize: 320, quality: 0.85 }));
+    } catch (problem) {
+      setError(problem.message);
+    }
+  };
+  return (
+    <div className="flex items-center gap-4">
+      <AppLogo logo={logo} size="size-16" />
+      <div className="flex flex-wrap gap-2">
+        <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={handleFile} tabIndex={-1} aria-hidden="true" />
+        <Button variant="secondary" size="sm" icon={ImagePlus} onClick={() => inputRef.current?.click()}>
+          {logo ? 'Ganti logo' : 'Unggah logo'}
+        </Button>
+        {logo && (
+          <Button variant="ghost" size="sm" icon={Trash2} onClick={() => onChange(null)}>
+            Hapus
+          </Button>
+        )}
+        {error && <p className="w-full text-xs font-medium text-red-600 dark:text-red-400" role="alert">{error}</p>}
+      </div>
+    </div>
+  );
+}
+
+function SetupForm() {
+  const { setup } = useLock();
+  const [form, setForm] = useState({ username: '', password: '', confirm: '', logo: null });
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
+  const update = (patch) => {
+    setForm((current) => ({ ...current, ...patch }));
+    setErrors((current) => ({ ...current, ...Object.fromEntries(Object.keys(patch).map((key) => [key, undefined])) }));
+  };
+  const submit = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    const result = await setup(form).catch((problem) => ({ ok: false, errors: { password: problem.message } }));
+    setBusy(false);
+    if (!result.ok) setErrors(result.errors);
+  };
+  return (
+    <form onSubmit={submit} className="space-y-4" noValidate>
+      <div>
+        <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-50">Buat akun admin</h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Dibuat sekali di perangkat ini. Setelah itu aplikasi selalu meminta login.</p>
+      </div>
+      <TextInput label="ID admin" required value={form.username} onChange={(username) => update({ username })} error={errors.username} autoComplete="username" autoCapitalize="none" spellCheck={false} inputClassName="max-sm:text-base" />
+      <PasswordInput label="Password" value={form.password} onChange={(password) => update({ password })} error={errors.password} hint={`Minimal ${LOCK_POLICY.minPasswordLength} karakter.`} autoComplete="new-password" />
+      <PasswordInput label="Ulangi password" value={form.confirm} onChange={(confirm) => update({ confirm })} error={errors.confirm} autoComplete="new-password" />
+      <div>
+        <p className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-300">Logo halaman login (opsional)</p>
+        <LogoPicker logo={form.logo} onChange={(logo) => update({ logo })} />
+      </div>
+      <p className="flex gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+        <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+        Password tidak bisa dipulihkan. Kalau lupa, satu-satunya jalan adalah menghapus semua data di perangkat ini, jadi simpan password baik-baik dan rutin unduh backup.
+      </p>
+      <Button type="submit" size="lg" icon={ShieldCheck} loading={busy} className="w-full">
+        Simpan & masuk
+      </Button>
+    </form>
+  );
+}
+
+function ForgotPassword({ onCancel }) {
+  const [text, setText] = useState('');
+  return (
+    <div className="space-y-3 rounded-lg border border-red-200 p-3 dark:border-red-900">
+      <p className="text-sm text-slate-700 dark:text-slate-300">
+        Password tidak bisa dipulihkan. Untuk membuat akun baru, <strong>semua data di perangkat ini dihapus</strong> (produk, kas, pengaturan). Setelah itu data bisa dikembalikan dari file backup JSON.
+      </p>
+      <TextInput label="Ketik RESET untuk melanjutkan" value={text} onChange={setText} autoCapitalize="characters" inputClassName="max-sm:text-base" />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="danger"
+          icon={Trash2}
+          disabled={text.trim() !== 'RESET'}
+          onClick={() => {
+            resetDevice();
+            window.location.reload();
+          }}
+        >
+          Hapus data & kunci
+        </Button>
+        <Button variant="ghost" onClick={onCancel}>
+          Batal
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function LoginForm() {
+  const { login, username: savedUsername } = useLock();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [blockedUntil, setBlockedUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const [forgot, setForgot] = useState(false);
+  const waitSeconds = Math.max(0, Math.ceil((blockedUntil - now) / 1000));
+
+  useEffect(() => {
+    if (!blockedUntil) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [blockedUntil]);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!username.trim() || !password) {
+      setError('Isi ID dan password.');
+      return;
+    }
+    setBusy(true);
+    const result = await login(username, password).catch((problem) => ({ ok: false, error: problem.message }));
+    setBusy(false);
+    if (result.ok) return;
+    setPassword('');
+    setError(result.attemptsLeft ? `${result.error} Sisa ${result.attemptsLeft} percobaan.` : result.error);
+    if (result.retryAfterMs) {
+      setNow(Date.now());
+      setBlockedUntil(Date.now() + result.retryAfterMs);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4" noValidate>
+      <h1 className="sr-only">Masuk</h1>
+      <TextInput
+        label="ID admin"
+        value={username}
+        onChange={setUsername}
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
+        autoFocus={!savedUsername}
+        inputClassName="max-sm:text-base"
+      />
+      <PasswordInput label="Password" value={password} onChange={setPassword} autoComplete="current-password" required={false} />
+      {error && (
+        <p className="text-sm font-medium text-red-600 dark:text-red-400" role="alert">
+          {error}
+          {waitSeconds > 0 && ` Coba lagi dalam ${waitSeconds} detik.`}
+        </p>
+      )}
+      <Button type="submit" size="lg" icon={LogIn} loading={busy} disabled={waitSeconds > 0} className="w-full">
+        Masuk
+      </Button>
+      {forgot ? (
+        <ForgotPassword onCancel={() => setForgot(false)} />
+      ) : (
+        <button type="button" onClick={() => setForgot(true)} className="mx-auto flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100">
+          <KeyRound className="size-3.5" aria-hidden="true" />
+          Lupa password?
+        </button>
+      )}
+    </form>
+  );
+}
+
+function LockScreen({ mode }) {
+  const { logo } = useLock();
+  const { settings } = useAppData();
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 py-10 dark:bg-slate-950">
+      <div className="w-full max-w-sm">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <AppLogo logo={logo} />
+          <p className="mt-4 text-lg font-semibold text-slate-900 dark:text-slate-50">{settings.appName}</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{settings.businessName}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+          {mode === 'setup' ? <SetupForm /> : <LoginForm />}
+        </div>
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+          <LockKeyhole className="size-3.5" aria-hidden="true" />
+          Data hanya tersimpan di perangkat ini
+        </p>
+      </div>
+    </main>
+  );
+}
+
+/** Menampilkan layar kunci sampai admin masuk; isi aplikasi baru dirender setelah terbuka. */
+export function AppLockGate({ children }) {
+  const { status } = useLock();
+  return status === 'unlocked' ? children : <LockScreen mode={status} />;
+}
