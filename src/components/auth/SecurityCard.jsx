@@ -21,7 +21,8 @@ function useMiniForm(initial) {
   };
   const run = async (action, onSuccess) => {
     setBusy(true);
-    const result = await action(form);
+    // crypto.subtle / localStorage bisa melempar (konteks tidak aman, kuota penuh) → tampilkan sebagai error form.
+    const result = await action(form).catch((problem) => ({ ok: false, errors: { password: problem.message } }));
     setBusy(false);
     if (!result.ok) {
       setErrors(result.errors || {});
@@ -102,7 +103,7 @@ function AccountManager() {
       confirmText: 'Hapus akun',
     });
     if (!ok) return;
-    const result = removeUser(account.id);
+    const result = await removeUser(account.id);
     result.ok ? toast.success(`Akun ${account.username} dihapus.`) : toast.error(result.error);
   };
 

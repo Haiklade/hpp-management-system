@@ -16,7 +16,7 @@ export const LOCK_POLICY = {
   sessionKey: 'hpp-lock:session',
   /** OWASP Password Storage Cheat Sheet: PBKDF2-HMAC-SHA256 ≥ 600.000 iterasi. */
   iterations: 600000,
-  /** Admin memegang semua data → wajib lebih panjang. Pengguna: permintaan pemilik (boleh "12345"). */
+  /** Admin memegang semua data → wajib lebih panjang. Pengguna: minimum lebih longgar (5) atas keputusan pemilik. */
   minPasswordLength: { admin: 8, user: 5 },
   maxAttempts: 5,
   baseLockMs: 30 * 1000,
@@ -86,8 +86,9 @@ export function validateAccount({ username, password, confirm }, role = ROLES.AD
 const publicAccount = ({ id, username, role, createdAt }) => ({ id, username, role, createdAt });
 
 /**
- * Lupa password: satu-satunya jalan adalah menghapus SEMUA data aplikasi di perangkat ini
- * (data + kunci + draf). Kalau kunci bisa dibuka tanpa menghapus data, kunci tidak ada gunanya.
+ * Lupa password: jalur resmi di aplikasi adalah menghapus SEMUA data di perangkat ini
+ * (data + kunci + draf), supaya "lupa password" tidak bisa dipakai untuk membuka data orang lain.
+ * (Lewat DevTools kunci tetap bisa dihapus — batasan kunci tingkat perangkat, lihat README.)
  * @returns {number} jumlah kunci storage yang dihapus
  */
 export function resetDevice(local = globalThis.localStorage, session = globalThis.sessionStorage) {

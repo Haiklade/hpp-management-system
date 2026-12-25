@@ -4,6 +4,7 @@ import { useLock } from '../../context/LockContext.jsx';
 import { useAppData } from '../../context/AppDataContext.jsx';
 import { Button } from '../common/Button.jsx';
 import { Field, TextInput } from '../common/FormControls.jsx';
+import { Alert } from '../common/Feedback.jsx';
 import { compressImageFile } from '../../utils/image.js';
 import { LOCK_POLICY, resetDevice } from '../../services/authService.js';
 
@@ -42,7 +43,7 @@ export function PasswordInput({ label, value, onChange, error, hint, autoComplet
 
 /** Logo aplikasi: foto unggahan admin, atau tanda bawaan. */
 export function AppLogo({ logo, size = 'size-24' }) {
-  if (logo) return <img src={logo} alt="Logo aplikasi" className={`${size} rounded-full object-cover shadow-md ring-4 ring-white dark:ring-slate-800`} />;
+  if (logo) return <img src={logo} alt="Logo aplikasi" width={96} height={96} className={`${size} rounded-full object-cover shadow-md ring-4 ring-white dark:ring-slate-800`} />;
   return (
     <span className={`flex ${size} items-center justify-center rounded-full bg-blue-600 text-white shadow-md ring-4 ring-white dark:bg-blue-500 dark:ring-slate-800`}>
       <svg viewBox="0 0 32 32" className="size-1/2" fill="none" aria-hidden="true">
@@ -116,10 +117,9 @@ function SetupForm() {
         <p className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-300">Logo halaman login (opsional)</p>
         <LogoPicker logo={form.logo} onChange={(logo) => update({ logo })} />
       </div>
-      <p className="flex gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-        <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+      <Alert tone="warning" icon={TriangleAlert}>
         Password tidak bisa dipulihkan. Kalau lupa, satu-satunya jalan adalah menghapus semua data di perangkat ini, jadi simpan password baik-baik dan rutin unduh backup.
-      </p>
+      </Alert>
       <Button type="submit" size="lg" icon={ShieldCheck} loading={busy} className="w-full">
         Simpan & masuk
       </Button>
@@ -215,7 +215,7 @@ function LoginForm() {
       {forgot ? (
         <ForgotPassword onCancel={() => setForgot(false)} />
       ) : (
-        <button type="button" onClick={() => setForgot(true)} className="mx-auto flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100">
+        <button type="button" onClick={() => setForgot(true)} className="mx-auto flex min-h-11 items-center gap-1.5 px-3 text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100">
           <KeyRound className="size-3.5" aria-hidden="true" />
           Lupa password?
         </button>

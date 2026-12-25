@@ -2,7 +2,7 @@
 
 Aplikasi web internal untuk menghitung **HPP (Harga Pokok Produksi)**, menentukan harga jual, menganalisis keuntungan produk, dan mencatat **pemasukan & pengeluaran** usaha. Cocok untuk usaha kecil: makanan/minuman, bakery, maupun **chemical** (sabun cuci mobil, semir ban, sabun cuci piring, dll).
 
-Semua data tersimpan di **browser (localStorage)**, tanpa server dan tanpa login. Data bisa dipindah antar perangkat lewat **Backup & Restore (JSON)**.
+Semua data tersimpan di **browser (localStorage)**, tanpa server. Aplikasi dikunci dengan login perangkat (lihat bagian Login). Data bisa dipindah antar perangkat lewat **Backup & Restore (JSON)**.
 
 ---
 
@@ -229,7 +229,7 @@ Angka sabun Rp 1.475, biaya tetap Rp 13.058, dan asumsi 1 set coating = 100 moto
 - 5× salah → dikunci 30 detik, berlipat sampai maks. 15 menit.
 - **Lupa password** → satu-satunya jalan adalah menghapus semua data di perangkat (ketik `RESET`), lalu restore dari backup.
 - Ganti password dan logo login: *Pengaturan → Keamanan & login*.
-- Batasan: ini kunci tingkat perangkat untuk aplikasi statis, **bukan** keamanan server. Fitur superadmin yang memantau banyak pengguna membutuhkan backend (rencana tahap berikutnya).
+- Batasan: ini kunci tingkat perangkat untuk aplikasi statis, **bukan** keamanan server. Peran admin/pengguna hanya membatasi tampilan menu; orang yang menguasai perangkat dan paham DevTools tetap bisa membaca/mengubah data dan kunci di localStorage. Fitur superadmin yang memantau banyak pengguna membutuhkan backend (rencana tahap berikutnya).
 
 ## Penyimpanan data
 
@@ -248,9 +248,9 @@ src/
 ├─ services/      calculationService (mesin hitung), product/entity, storage, migrations,
 │                 backup, export (CSV/XLSX/JSON), analytics, report
 ├─ utils/         currency, date, unitConversion, validation, sku, image, id
-├─ context/       AppDataContext (store + auto-save), Toast, Confirm
+├─ context/       AppDataContext (store + auto-save), LockContext (login & peran), Toast, Confirm
 ├─ hooks/         tema, tabel (sort/paginasi), judul halaman & guard perubahan
-├─ components/    common (UI kit), layout, charts, calculator, products, cash, analytics, templates
+├─ components/    common (UI kit), layout, charts, calculator, products, cash, analytics, templates, auth (layar login, keamanan)
 └─ pages/         satu file per menu
 scripts/deploy-gh-pages.mjs   deploy ke GitHub Pages
 ```
@@ -264,8 +264,8 @@ npm test
 Hasil terakhir (19 Des 2026):
 
 ```
-Test Files  3 passed (3)
-     Tests  105 passed (105)
+Test Files  4 passed (4)
+     Tests  119 passed (119)
 ```
 
 Cakupan: konversi satuan, format Rupiah & parsing angka Indonesia, validasi, semua rumus HPP/harga/marketplace/BEP/skenario, contoh perhitungan manual (termasuk sabun cuci mobil), template cuci steam motor (HPP & laba tiap paket sesuai catatan), data contoh, bootstrap tanpa seed ulang, JSON rusak, migrasi skema, backup/restore/merge, duplikasi produk & SKU, laporan, CSV (titik koma, koma desimal, anti CSV-injection), estimasi vs aktual, dan ringkasan arus kas.
