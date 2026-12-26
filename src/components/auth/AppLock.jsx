@@ -168,7 +168,7 @@ function UserForgotNote({ onClose }) {
   return (
     <div className="space-y-2 rounded-lg border border-slate-200 p-3 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-300">
       <p>Minta admin mengatur ulang password akun kamu. Data usaha tidak hilang.</p>
-      <Button variant="ghost" size="sm" onClick={onClose}>
+      <Button variant="ghost" onClick={onClose} className="min-h-11">
         Tutup
       </Button>
     </div>
@@ -285,7 +285,7 @@ function LockScreen({ mode }) {
   );
 }
 
-/** Menampilkan layar kunci sampai admin masuk; isi aplikasi baru dirender setelah terbuka. */
+/** Menampilkan layar kunci sampai ada akun yang masuk; isi aplikasi baru dirender setelah terbuka. */
 export function AppLockGate({ children }) {
   const { status } = useLock();
   return status === 'unlocked' ? children : <LockScreen mode={status} />;

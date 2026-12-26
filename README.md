@@ -66,7 +66,7 @@ Lainnya: mode gelap, responsif (sidebar di desktop, bottom navigation di HP; di 
    ```powershell
    npm run dev
    ```
-6. Buka <http://localhost:5173> di browser. Pertama kali dibuka, aplikasi otomatis berisi **data contoh** (bertanda “Contoh”). Hapus lewat *Backup & Restore → Hapus Semua Data Contoh*.
+6. Buka <http://localhost:5173/?admin> di browser untuk membuat akun admin (link tanpa `?admin` hanya menampilkan login pengguna). Pertama kali dibuka, aplikasi otomatis berisi **data contoh** (bertanda “Contoh”). Hapus lewat *Backup & Restore → Hapus Semua Data Contoh*.
 
 > Jika PowerShell menolak menjalankan `npm` (pesan *running scripts is disabled*), jalankan sekali:
 > `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
