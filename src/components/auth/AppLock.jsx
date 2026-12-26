@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, ImagePlus, KeyRound, LockKeyhole, LogIn, ShieldCheck, Trash2, TriangleAlert, UserRound } from 'lucide-react';
+import { Eye, EyeOff, ImagePlus, KeyRound, LockKeyhole, LogIn, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
 import { useLock } from '../../context/LockContext.jsx';
 import { useAppData } from '../../context/AppDataContext.jsx';
 import { Button } from '../common/Button.jsx';
-import { Field, SegmentedControl, TextInput } from '../common/FormControls.jsx';
+import { Field, TextInput } from '../common/FormControls.jsx';
 import { Alert } from '../common/Feedback.jsx';
 import { compressImageFile } from '../../utils/image.js';
 import { LOCK_POLICY, resetDevice, ROLES } from '../../services/authService.js';
@@ -155,8 +155,29 @@ function ForgotPassword({ onCancel }) {
   );
 }
 
-function LoginForm() {
+/**
+ * Pintu admin dibuka lewat link `?admin` (sebelum tanda #, karena router memakai hash).
+ * Ini hanya menyembunyikan form admin dari pengguna, bukan pengaman: kodenya publik,
+ * jadi yang menjaga tetap password + pembatasan percobaan di authService.
+ */
+export function isAdminEntry() {
+  return new URLSearchParams(window.location.search).has('admin');
+}
+
+function UserForgotNote({ onClose }) {
+  return (
+    <div className="space-y-2 rounded-lg border border-slate-200 p-3 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-300">
+      <p>Minta admin mengatur ulang password akun kamu. Data usaha tidak hilang.</p>
+      <Button variant="ghost" size="sm" onClick={onClose}>
+        Tutup
+      </Button>
+    </div>
+  );
+}
+
+function LoginForm({ role }) {
   const { login } = useLock();
+  const isAdminForm = role === ROLES.ADMIN;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -164,7 +185,6 @@ function LoginForm() {
   const [blockedUntil, setBlockedUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [forgot, setForgot] = useState(false);
-  const [role, setRole] = useState(ROLES.USER);
   const waitSeconds = Math.max(0, Math.ceil((blockedUntil - now) / 1000));
 
   useEffect(() => {
@@ -193,22 +213,12 @@ function LoginForm() {
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      <h1 className="sr-only">Masuk</h1>
-      <SegmentedControl
-        label="Masuk sebagai"
-        value={role}
-        onChange={(next) => {
-          setRole(next);
-          setError('');
-        }}
-        className="w-full [&>*]:flex-1"
-        options={[
-          { value: ROLES.USER, label: 'Pengguna', icon: UserRound },
-          { value: ROLES.ADMIN, label: 'Admin', icon: ShieldCheck },
-        ]}
-      />
+      <h1 className={isAdminForm ? 'flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-slate-50' : 'sr-only'}>
+        {isAdminForm && <ShieldCheck className="size-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />}
+        {isAdminForm ? 'Masuk Admin' : 'Masuk'}
+      </h1>
       <TextInput
-        label={role === ROLES.ADMIN ? 'ID admin' : 'ID pengguna'}
+        label={isAdminForm ? 'ID admin' : 'ID pengguna'}
         value={username}
         onChange={setUsername}
         autoComplete="username"
@@ -227,7 +237,8 @@ function LoginForm() {
         Masuk
       </Button>
       {forgot ? (
-        <ForgotPassword onCancel={() => setForgot(false)} />
+        // Reset perangkat menghapus semua data, jadi hanya tersedia di pintu admin.
+        isAdminForm ? <ForgotPassword onCancel={() => setForgot(false)} /> : <UserForgotNote onClose={() => setForgot(false)} />
       ) : (
         <button type="button" onClick={() => setForgot(true)} className="mx-auto flex min-h-11 items-center gap-1.5 px-3 text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100">
           <KeyRound className="size-3.5" aria-hidden="true" />
@@ -238,9 +249,22 @@ function LoginForm() {
   );
 }
 
+/** Perangkat kosong dibuka dari link pengguna: jangan tampilkan form admin. */
+function NotReadyNote() {
+  return (
+    <div className="space-y-1 text-center">
+      <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-50">Belum disiapkan</h1>
+      <p className="text-sm text-slate-600 dark:text-slate-400">Aplikasi belum disiapkan di perangkat ini. Minta admin menyiapkannya dulu.</p>
+    </div>
+  );
+}
+
 function LockScreen({ mode }) {
   const { logo } = useLock();
   const { settings } = useAppData();
+  const adminEntry = isAdminEntry();
+  let content = <LoginForm role={adminEntry ? ROLES.ADMIN : ROLES.USER} />;
+  if (mode === 'setup') content = adminEntry ? <SetupForm /> : <NotReadyNote />;
   return (
     <main className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 py-10 dark:bg-slate-950">
       <div className="w-full max-w-sm">
@@ -250,7 +274,7 @@ function LockScreen({ mode }) {
           <p className="text-sm text-slate-500 dark:text-slate-400">{settings.businessName}</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-          {mode === 'setup' ? <SetupForm /> : <LoginForm />}
+          {content}
         </div>
         <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
           <LockKeyhole className="size-3.5" aria-hidden="true" />

@@ -36,6 +36,9 @@ export function LockProvider({ children }) {
       setLogo: withRefresh(store.setLogo),
       lock: () => {
         store.logout();
+        // Setelah dikunci perangkat kembali ke login pengguna, supaya HP yang
+        // disiapkan admin lalu diserahkan ke pengguna tidak menampilkan form admin.
+        if (window.location.search) window.history.replaceState(null, '', window.location.pathname + window.location.hash);
         refresh();
       },
     };

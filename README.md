@@ -222,12 +222,13 @@ Angka sabun Rp 1.475, biaya tetap Rp 13.058, dan asumsi 1 set coating = 100 moto
 
 ## Login (kunci perangkat)
 
-- Saat pertama dibuka, aplikasi meminta **membuat akun admin** (ID + password minimal 8 karakter, logo opsional). Setelah itu setiap kali tab/browser dibuka harus login. Tombol 🔒 di header mengunci aplikasi.
-- **Peran:** layar login punya tab *Pengguna* / *Admin*; akun hanya bisa masuk lewat tab perannya. *Admin* hanya melihat **Panel Admin** (kelola akun, logo login, template data) dan **Backup & data** (backup, pulihkan, data contoh, reset), tanpa halaman usaha. *Pengguna* (password minimal 5 karakter) memakai halaman usaha (HPP, produk, kas, laporan, pengaturan) dan hanya bisa membuat backup.
+- **Dua pintu login:** link biasa hanya menampilkan login *Pengguna*. Login *Admin* dibuka dengan menambahkan `?admin` sebelum tanda `#` (contoh `…/hpp-management-system/?admin`). Ini hanya menyembunyikan form admin dari pengguna; pengamannya tetap password + pembatasan percobaan.
+- Perangkat yang masih kosong, bila dibuka lewat link admin, meminta **membuat akun admin** (ID + password minimal 8 karakter, logo opsional); lewat link pengguna hanya muncul pesan "Belum disiapkan". Setelah itu setiap kali tab/browser dibuka harus login. Tombol 🔒 di header mengunci aplikasi dan selalu kembali ke login pengguna.
+- **Peran:** akun hanya bisa masuk lewat pintu perannya. *Admin* hanya melihat **Panel Admin** (kelola akun, logo login, template data) dan **Backup & data** (backup, pulihkan, data contoh, reset), tanpa halaman usaha. *Pengguna* (password minimal 5 karakter) memakai halaman usaha (HPP, produk, kas, laporan, pengaturan) dan hanya bisa membuat backup.
 - Akun pengguna dibuat admin dari *Panel Admin → Kelola akun*, **tidak pernah ditulis di kode** (repo publik).
 - Password tidak pernah ditulis di kode. Yang disimpan hanya hash **PBKDF2-SHA256 (600.000 iterasi) + salt acak** di `localStorage` key `hpp-lock:v1`, di luar prefix `hpp:` sehingga tidak ikut backup JSON dan tidak terhapus oleh "Reset semua data".
 - 5× salah → dikunci 30 detik, berlipat sampai maks. 15 menit.
-- **Lupa password** → satu-satunya jalan adalah menghapus semua data di perangkat (ketik `RESET`), lalu restore dari backup.
+- **Lupa password pengguna** → admin mengatur ulang dari *Panel Admin → Kelola akun*. **Lupa password admin** → satu-satunya jalan adalah menghapus semua data di perangkat (ketik `RESET`, hanya ada di pintu admin), lalu restore dari backup.
 - Pengguna mengganti password sendiri di *Pengaturan → Keamanan & login*. Admin mengganti password, logo login, dan mengelola akun di *Panel Admin*.
 - Batasan: ini kunci tingkat perangkat untuk aplikasi statis, **bukan** keamanan server. Peran admin/pengguna hanya membatasi tampilan menu; orang yang menguasai perangkat dan paham DevTools tetap bisa membaca/mengubah data dan kunci di localStorage. Fitur superadmin yang memantau banyak pengguna membutuhkan backend (rencana tahap berikutnya).
 
